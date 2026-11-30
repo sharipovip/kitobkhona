@@ -47,6 +47,49 @@
       .finally(function () { if (timer) clearTimeout(timer); });
   }
 
+  // ---------- запасной источник: news.json из репозитория ----------
+  // API controlpanel.president.tj может не отвечать (HTTP 500). news.json лежит на
+  // том же домене, что и приложение, поэтому CORS не мешает. Его обновляет робот.
+  var NEWS_JSON_URL = 'news.json';
+  var newsJsonPromise = null;
+  function loadNewsJson() {
+    if (!newsJsonPromise) {
+      newsJsonPromise = fetch(NEWS_JSON_URL, { cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (d) { return Array.isArray(d.items) ? d.items : []; })
+        .catch(function () { newsJsonPromise = null; return []; });
+    }
+    return newsJsonPromise;
+  }
+  // ISO (UTC) → «2026-11-24 06:00:00» по времени Душанбе (UTC+5), как отдаёт API
+  function dushanbeStamp(iso) {
+    var t = Date.parse(iso);
+    if (isNaN(t)) return '';
+    return new Date(t + 5 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+  }
+  function escText(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  // Новости президента из news.json: [{id, title, publish, image, desc, url}]
+  function presNewsFromJson(items) {
+    return items.filter(function (it) {
+      return it && /president\.tj\/event\/news\/\d+/.test(it.url || '');
+    }).map(function (it) {
+      var m = String(it.url).match(/\/event\/news\/(\d+)/);
+      return {
+        id: m ? m[1] : '',
+        title: it.title || '',
+        publish: it.published || '',
+        image: it.image || '',
+        desc: it.desc || '',
+        url: it.url
+      };
+    }).filter(function (it) { return it.id && it.title; });
+  }
+
   // ---------- список новостей категории (12 последних) ----------
   function fetchCat(catKey) {
     return apiGet('/api/home-event', { event_type: catKey, lang_id: LANG_ID })
@@ -62,6 +105,25 @@
             site_path: it.remote_url || ''
           };
         }).filter(function (it) { return it.id && it.title; });
+      })
+      .catch(function (err) {
+        // Хабарҳои президент: агар API нест — аз news.json (ҳамон ахбори робот)
+        if (catKey !== 'news') throw err;
+        return loadNewsJson().then(function (items) {
+          var list = presNewsFromJson(items).map(function (it) {
+            return {
+              id: it.id,
+              title: it.title,
+              publish: dushanbeStamp(it.publish),
+              has_photos: !!it.image,
+              photos_count: it.image ? 1 : 0,
+              thumb: it.image,
+              site_path: it.url
+            };
+          }).sort(function (a, b) { return a.publish < b.publish ? 1 : -1; });
+          if (!list.length) throw err;
+          return list;
+        });
       });
   }
 
@@ -99,6 +161,25 @@
           text: a.text || a.teaser || '',
           site_path: a.remote_url || ''
         };
+      })
+      .catch(function (err) {
+        // API нест — матни кӯтоҳ аз news.json + пайванд ба саҳифаи пурраи сомона.
+        // Ин нусха дар кэш нигоҳ дошта намешавад (_fallback), то пас аз барқарорӣ API матни пурра гирад.
+        return loadNewsJson().then(function (items) {
+          var hit = presNewsFromJson(items).filter(function (x) { return String(x.id) === String(id); })[0];
+          if (!hit) throw err;
+          var body = hit.desc ? '<p>' + escText(hit.desc) + '</p>' : '';
+          return {
+            id: hit.id,
+            title: hit.title,
+            publish: dushanbeStamp(hit.publish),
+            teaser: '',
+            text: body + '<p class="art-note">Матни пурраи хабар дар сомонаи расмӣ аст — тугмаи «Кушодан дар сомона»-ро пахш кунед.</p>',
+            site_path: hit.url,
+            image: hit.image,
+            _fallback: true
+          };
+        });
       });
   }
 
