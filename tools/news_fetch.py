@@ -568,6 +568,8 @@ def main():
     # каждый источник: (имя, функция(hours) → список) — вызывается дважды:
     # сначала с окном 24ч; если пусто — с окном 7 дней (запасные, fallback:true)
     def src_president(h):
+        # у президента новостей мало в день: берём за 14 дней, иначе в разделе остаётся одна новость
+        h = max(h, 24 * 14)
         # 1) API (если жив; при сбое SSL — повтор без проверки); 2) список сайта president.tj
         api = 'https://controlpanel.president.tj/api/home-event?event_type=news&lang_id=1'
         x = fetch(api, timeout=30) or fetch(api, timeout=30, insecure=True)
