@@ -7,6 +7,7 @@ news_fetch.py — сборщик официальных новостей для 
 во встроенном браузере приложения (mmk.tj и подобные исключены):
 
   1. Президент          — API  https://controlpanel.president.tj/api/home-event?event_type=news&lang_id=1
+                              (если API молчит — запасной разбор списка https://president.tj/news)
   2. АМИТ «Ховар»       — RSS  https://khovar.tj/feed/
   3. Вазорати корҳои хориҷӣ (МЗС) — HTML https://mfa.tj/tg/main/ittiloot/khabarho-va-ruidodho
                               (у сайта неполная цепочка сертификата — SSL не проверяем)
@@ -46,7 +47,21 @@ def log(msg):
     print('[%s] %s' % (datetime.now().strftime('%H:%M:%S'), msg), flush=True)
 
 
+_FETCH_CACHE = {}
+_PRES_API_NOTED = []
+
+
 def fetch(url, retries=2, timeout=45, insecure=False):
+    """GET с кэшем на время одного запуска: каждый URL скачивается один раз,
+    даже если источник разбирается для окон 24 ч / 7 дн / 90 дн. Неудача тоже
+    кэшируется, чтобы мёртвый сайт не ждал таймаут три раза подряд."""
+    key = (url, insecure)
+    if key not in _FETCH_CACHE:
+        _FETCH_CACHE[key] = _fetch_once(url, retries=retries, timeout=timeout, insecure=insecure)
+    return _FETCH_CACHE[key]
+
+
+def _fetch_once(url, retries=2, timeout=45, insecure=False):
     """GET с повторами; insecure=True — не проверять SSL (mfa.tj, неполная цепочка)."""
     for attempt in range(1, retries + 1):
         try:
@@ -325,6 +340,67 @@ def parse_president(json_text, hours=None, with_details=True):
     return items
 
 
+# ------------------------------------------- PRESIDENT (запасной, сайт) ---
+# API controlpanel.president.tj с 16.11.2026 отвечает HTTP 500, из-за этого лента
+# президента пустела. Сам сайт president.tj/news работает — берём список оттуда.
+PRES_SITE_URL = 'https://president.tj/news'
+PRES_EVENT_RE = re.compile(
+    r'<a\b[^>]*?href="(?:https?://president\.tj)?/event/news/(\d+)[^"]*"[^>]*>(.*?)</a>', re.S | re.I)
+PRES_DATE_RE = re.compile(r'(\d{2})\.(\d{2})\.(\d{4})(?:\s*(\d{1,2})[.:](\d{2}))?')
+
+
+def parse_president_site(html, hours=None, with_details=True):
+    """Список president.tj/news: ссылка /event/news/ID, рядом дата «ДД.ММ.ГГГГ ЧЧ.ММ»."""
+    if not html:
+        return []
+    anchors = list(PRES_EVENT_RE.finditer(html))
+    found = {}  # id -> (title, dt); первая ссылка с заголовком и датой побеждает
+    for idx, m in enumerate(anchors):
+        nid = m.group(1)
+        if nid in found:
+            continue
+        title = clean(m.group(2))
+        if not title:  # ссылка-картинка без текста
+            continue
+        end = m.end()
+        stop = anchors[idx + 1].start() if idx + 1 < len(anchors) else len(html)
+        window = clean(html[end:min(stop, end + 800)])
+        dm = PRES_DATE_RE.search(window)
+        if not dm:
+            continue
+        d, mo, y, hh, mi = dm.groups()
+        try:
+            dt = datetime(int(y), int(mo), int(d), int(hh or 12), int(mi or 0), tzinfo=TZ_TJ)
+        except ValueError:
+            continue
+        found[nid] = (title, dt)
+
+    items = []
+    for nid, (title, dt) in sorted(found.items(), key=lambda kv: kv[1][1], reverse=True):
+        if not in_window(dt, hours):
+            continue
+        items.append(mk_item(title, 'https://president.tj/event/news/%s' % nid,
+                             'Президенти Тоҷикистон', dt))
+    # картинка и краткое описание — со страницы события (как раньше из API)
+    if with_details:
+        for it in items[:12]:
+            page = fetch(it['url'], timeout=25)
+            if not page:
+                continue
+            om = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', page, re.I)
+            if not om:
+                om = re.search(r'<img[^>]+src="(https://live\.staticflickr\.com/[^"]+)"', page, re.I)
+            if om and not it['image']:
+                img = htmllib.unescape(om.group(1)).strip()
+                if img.startswith('https://'):
+                    it['image'] = img
+            od = re.search(r'<meta[^>]+(?:property|name)="(?:og:)?description"[^>]+content="([^"]*)"', page, re.I)
+            if od and not it['desc']:
+                it['desc'] = cut(clean(od.group(1)), 280)
+            time.sleep(0.2)
+    return items
+
+
 # -------------------------------------------------------------- MFA ---
 def parse_mfa(html, hours=None):
     """Список: <li> <a href=…/view/ID/slug>Заголовок</a> <div class="text">…</div> <span class="date">DD.MM.YYYY HH:MM</span>"""
@@ -437,8 +513,16 @@ def main():
     # каждый источник: (имя, функция(hours) → список) — вызывается дважды:
     # сначала с окном 24ч; если пусто — с окном 7 дней (запасные, fallback:true)
     def src_president(h):
+        # 1) API (если жив); 2) если API молчит/пуст — список самого сайта president.tj
         x = fetch('https://controlpanel.president.tj/api/home-event?event_type=news&lang_id=1', timeout=30)
-        return parse_president(x, hours=h) if x else []
+        if x:
+            got = parse_president(x, hours=h)
+            if got:
+                return got
+        elif not _PRES_API_NOTED:
+            _PRES_API_NOTED.append(1)
+            log('  Президент: API недоступен — берём список с сайта president.tj')
+        return parse_president_site(fetch(PRES_SITE_URL, timeout=45), hours=h)
 
     def src_khovar(h):
         x = fetch('https://khovar.tj/feed/', timeout=30)
@@ -480,8 +564,10 @@ def main():
     ]
 
     jobs = []
+    status = {}  # состояние каждого источника — пишется в news.json (видно, что сломалось)
     for name, fn in sources:
         got = fn(NEWS_HOURS)
+        fresh = len(got)
         if not got:
             # свежих нет — берём до 2 новейших за неделю, помечаем fallback
             older = fn(24 * 7)
@@ -497,6 +583,9 @@ def main():
             log('%s: свежих нет → %d запасных' % (name, len(got)))
         else:
             log('%s: %d свежих новостей' % (name, len(got)))
+        if not got:
+            print('::warning::Источник «%s» не дал ни одной новости (проверьте сайт/API)' % name, flush=True)
+        status[name] = {'fresh': fresh, 'shown': len(got)}
         got.sort(key=lambda x: x['published'], reverse=True)
         jobs.append((name, got))
 
@@ -529,6 +618,7 @@ def main():
         'generatedAt': datetime.now(timezone.utc).isoformat(),
         'hours': NEWS_HOURS,
         'count': len(dedup),
+        'sources': status,
         'items': dedup,
     }
     tmp = OUT_FILE + '.tmp'
