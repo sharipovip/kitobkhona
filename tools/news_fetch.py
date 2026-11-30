@@ -540,6 +540,30 @@ def parse_dushanbe(html, hours=None):
 
 
 # ---------------------------------------------------------------- MAIN ---
+def _news_keys(it):
+    """Ключи для поиска дублей: адрес без параметров/слэша и заголовок+дата (одна и та же статья
+    из двух источников — например, Ховар и раздел «Президент» Ховара)."""
+    url = re.sub(r'^https?://(www\.)?', '', (it.get('url') or '').split('?')[0].rstrip('/').lower())
+    title = re.sub(r'[\W_]+', '', (it.get('title') or '').lower())[:80]
+    day = (it.get('published') or '')[:10]
+    keys = ['u:' + url]
+    if title:
+        keys.append('t:%s|%s' % (title, day))
+    return keys
+
+
+def _unique(items, seen):
+    """Оставляет первую встреченную статью; порядок — порядок источников (Президент раньше Ховара)."""
+    out = []
+    for it in items:
+        keys = _news_keys(it)
+        if any(k in seen for k in keys):
+            continue
+        seen.update(keys)
+        out.append(it)
+    return out
+
+
 def main():
     # каждый источник: (имя, функция(hours) → список) — вызывается дважды:
     # сначала с окном 24ч; если пусто — с окном 7 дней (запасные, fallback:true)
@@ -609,6 +633,7 @@ def main():
     ]
 
     jobs = []
+    seen = set()  # ключи уже добавленных статей — дубли между источниками не нужны
     status = {}  # состояние каждого источника — пишется в news.json (видно, что сломалось)
     for name, fn in sources:
         got = fn(NEWS_HOURS)
@@ -628,6 +653,7 @@ def main():
             log('%s: свежих нет → %d запасных' % (name, len(got)))
         else:
             log('%s: %d свежих новостей' % (name, len(got)))
+        got = _unique(got, seen)
         if not got:
             print('::warning::Источник «%s» не дал ни одной новости (проверьте сайт/API)' % name, flush=True)
         status[name] = {'fresh': fresh, 'shown': len(got)}
