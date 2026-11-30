@@ -387,9 +387,8 @@
     if (articleSiteButton) articleSiteButton.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
-      // Карточка без текста: сайт во внешнем браузере (мини-браузер сайтҳои бастаро намекушояд)
-      if (curArt && curArt._fallback) openShareTarget(articleSiteButton.getAttribute('data-site-url'));
-      else pbrOpen(articleSiteButton.getAttribute('data-site-url'));
+      // president.tj фрейм-ро намепазирад — сайт ҳамеша мисли сомонаҳои дигари давлатӣ кушода мешавад
+      openOfficialSiteFromCard(articleSiteButton.getAttribute('data-site-url'));
     });
     content.querySelectorAll('.art-ph').forEach(function (img, i) {
       img.addEventListener('click', function (ev) {
@@ -489,6 +488,15 @@
     document.body.appendChild(t);
     requestAnimationFrame(function () { t.classList.add('on'); });
     setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.remove(); }, 350); }, 2200);
+  }
+  // Сайти президент: дар Android — дар WebView-и худи барнома (openOfficialSite, мисли сомонаҳои дигари давлатӣ),
+  // дар браузер/Windows — дар браузери системавӣ. Фрейм (мини-браузер) сайти president.tj-ро намекушояд.
+  function openOfficialSiteFromCard(url) {
+    if (window.AndroidBridge && typeof AndroidBridge.openOfficialSite === 'function') {
+      AndroidBridge.openOfficialSite(url);
+      return;
+    }
+    openShareTarget(url);
   }
   function openShareTarget(url) {
     if (/^mailto:/i.test(url)) { location.href = url; return; }
