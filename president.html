@@ -333,7 +333,12 @@
     content.innerHTML = '<div class="loader">Боркунии хабар...</div>';
     Promise.all([P.fetchArticle(id), P.fetchPhotos(id)]).then(function (res) {
       var a = res[0], ph = res[1];
-      P.articleCachePut(id, a, ph); // сохраняем: следующий раз — из кэша, даже без интернета
+      // Запасной текст (news.json) — фото оттуда и НЕ кэшируем: пас аз барқарории API матни пурра гирем
+      if (a._fallback) {
+        if ((!ph.thumbs || !ph.thumbs.length) && a.image) ph = { thumbs: [a.image], big: [a.image] };
+      } else {
+        P.articleCachePut(id, a, ph); // сохраняем: следующий раз — из кэша, даже без интернета
+      }
       drawArticle(a, ph);
     }).catch(function () {
       if (cached) { drawArticle(cached.a, cached.ph || { thumbs: [], big: [] }); return; } // сеть упала — есть кэш
@@ -403,7 +408,7 @@
     var candidate = curArt.site_path || fallback;
     try {
       var url = new URL(candidate, base);
-      if (url.protocol === 'https:' && (url.hostname === 'prezident.tj' || url.hostname.endsWith('.prezident.tj'))) return url.href;
+      if (url.protocol === 'https:' && /(^|\.)(prezident|president)\.tj$/i.test(url.hostname)) return url.href;
     } catch (e) {}
     return fallback;
   }
