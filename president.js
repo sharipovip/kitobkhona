@@ -74,13 +74,19 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
   // Новости президента из news.json: [{id, title, publish, image, desc, url}]
+  // Числовой id для новости без номера на president.tj (запасная лента Ховара): хэш адреса
+  function presHashId(str) {
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+    return String(h);
+  }
   function presNewsFromJson(items) {
     return items.filter(function (it) {
-      return it && /president\.tj\/event\/news\/\d+/.test(it.url || '');
+      return it && (/president\.tj\/event\/news\/\d+/.test(it.url || '') || it.source === 'Президенти Тоҷикистон');
     }).map(function (it) {
-      var m = String(it.url).match(/\/event\/news\/(\d+)/);
+      var m = String(it.url || '').match(/\/event\/news\/(\d+)/);
       return {
-        id: m ? m[1] : '',
+        id: m ? m[1] : presHashId(String(it.url || '')),
         title: it.title || '',
         publish: it.published || '',
         image: it.image || '',
