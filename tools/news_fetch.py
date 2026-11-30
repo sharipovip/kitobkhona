@@ -343,7 +343,7 @@ def parse_president(json_text, hours=None, with_details=True):
 # ------------------------------------------- PRESIDENT (запасной, сайт) ---
 # API controlpanel.president.tj с 16.11.2026 отвечает HTTP 500, из-за этого лента
 # президента пустела. Сам сайт president.tj/news работает — берём список оттуда.
-PRES_SITE_URL = 'https://president.tj/news'
+PRES_SITE_URLS = ('https://president.tj/news', 'https://president.tj/event/news')  # второй — раздел «Бештар»
 PRES_EVENT_RE = re.compile(
     r'<a\b[^>]*?href="(?:https?://president\.tj)?/event/news/(\d+)[^"]*"[^>]*>(.*?)</a>', re.S | re.I)
 PRES_DATE_RE = re.compile(r'(\d{2})\.(\d{2})\.(\d{4})(?:\s*(\d{1,2})[.:](\d{2}))?')
@@ -513,8 +513,9 @@ def main():
     # каждый источник: (имя, функция(hours) → список) — вызывается дважды:
     # сначала с окном 24ч; если пусто — с окном 7 дней (запасные, fallback:true)
     def src_president(h):
-        # 1) API (если жив); 2) если API молчит/пуст — список самого сайта president.tj
-        x = fetch('https://controlpanel.president.tj/api/home-event?event_type=news&lang_id=1', timeout=30)
+        # 1) API (если жив; при сбое SSL — повтор без проверки); 2) список сайта president.tj
+        api = 'https://controlpanel.president.tj/api/home-event?event_type=news&lang_id=1'
+        x = fetch(api, timeout=30) or fetch(api, timeout=30, insecure=True)
         if x:
             got = parse_president(x, hours=h)
             if got:
@@ -522,12 +523,13 @@ def main():
         elif not _PRES_API_NOTED:
             _PRES_API_NOTED.append(1)
             log('  Президент: API недоступен — берём список с сайта president.tj')
-        page = fetch(PRES_SITE_URL, timeout=45)
-        if not page:
-            # president.tj иногда не проходит проверку SSL на раннере (цепочка/TLS) — повтор без проверки,
-            # как для mfa.tj; это только чтение публичного списка новостей
-            page = fetch(PRES_SITE_URL, timeout=45, insecure=True)
-        return parse_president_site(page, hours=h)
+        for url in PRES_SITE_URLS:
+            page = fetch(url, timeout=45) or fetch(url, timeout=45, insecure=True)
+            got = parse_president_site(page, hours=h)
+            if got:
+                return got
+            log('  Президент: %s — %s' % (url, 'страница не загружена' if not page else 'ссылок с датой не найдено'))
+        return []
 
     def src_khovar(h):
         x = fetch('https://khovar.tj/feed/', timeout=30)
