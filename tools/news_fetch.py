@@ -362,7 +362,7 @@ def parse_president(json_text, hours=None, with_details=True):
 # ------------------------------------------- PRESIDENT (запасной, сайт) ---
 # API controlpanel.president.tj с 16.11.2026 отвечает HTTP 500, из-за этого лента
 # президента пустела. Сам сайт president.tj/news работает — берём список оттуда.
-KHOVAR_PRES_URL = 'https://khovar.tj/?s=%D0%9F%D1%80%D0%B5%D0%B7%D0%B8%D0%B4%D0%B5%D0%BD%D1%82&feed=rss2'
+KHOVAR_PRES_FEED = 'https://khovar.tj/category/president/feed/'
 PRES_SITE_URLS = ('https://president.tj/news', 'https://president.tj/event/news')  # второй — раздел «Бештар»
 PRES_EVENT_RE = re.compile(
     r'<a\b[^>]*?href="(?:https?://president\.tj)?/event/news/(\d+)[^"]*"[^>]*>(.*?)</a>', re.S | re.I)
@@ -540,6 +540,30 @@ def parse_dushanbe(html, hours=None):
 
 
 # ---------------------------------------------------------------- MAIN ---
+def _news_keys(it):
+    """Ключи для поиска дублей: адрес без параметров/слэша и заголовок+дата (одна и та же статья
+    из двух источников — например, Ховар и раздел «Президент» Ховара)."""
+    url = re.sub(r'^https?://(www\.)?', '', (it.get('url') or '').split('?')[0].rstrip('/').lower())
+    title = re.sub(r'[\W_]+', '', (it.get('title') or '').lower())[:80]
+    day = (it.get('published') or '')[:10]
+    keys = ['u:' + url]
+    if title:
+        keys.append('t:%s|%s' % (title, day))
+    return keys
+
+
+def _unique(items, seen):
+    """Оставляет первую встреченную статью; порядок — порядок источников (Президент раньше Ховара)."""
+    out = []
+    for it in items:
+        keys = _news_keys(it)
+        if any(k in seen for k in keys):
+            continue
+        seen.update(keys)
+        out.append(it)
+    return out
+
+
 def main():
     # каждый источник: (имя, функция(hours) → список) — вызывается дважды:
     # сначала с окном 24ч; если пусто — с окном 7 дней (запасные, fallback:true)
@@ -553,21 +577,20 @@ def main():
                 return got
         elif not _PRES_API_NOTED:
             _PRES_API_NOTED.append(1)
-            log('  Президент: API недоступен — берём список с сайта president.tj')
+            log('  Президент: API недоступен — берём ленту Ховара (раздел «Президент»)')
+        # 2) RSS раздела «Президент» АМИТ «Ховар»: полный текст, дата, фото в описании
+        x = fetch(KHOVAR_PRES_FEED, timeout=30)
+        if x:
+            got = parse_rss(x, 'Президенти Тоҷикистон', 'https://khovar.tj', hours=h)
+            if got:
+                return got
+        # 3) список сайта president.tj (запасной)
         for url in PRES_SITE_URLS:
             page = fetch(url, timeout=45) or fetch(url, timeout=45, insecure=True)
             got = parse_president_site(page, hours=h)
             if got:
                 return got
             log('  Президент: %s — %s' % (url, 'страница не загружена' if not page else 'новостей не разобрано'))
-        # 3) запасной: ленту Ховара (поиск по слову «Президент») — оставляем только заголовки о президенте
-        x = fetch(KHOVAR_PRES_URL, timeout=30)
-        if x:
-            got = [it for it in parse_rss(x, 'Президенти Тоҷикистон', 'https://khovar.tj', hours=h)
-                   if re.search('президент', it['title'], re.I)]
-            if got:
-                log('  Президент: взяты новости из ленты Ховара — %d' % len(got))
-                return got
         return []
 
     def src_khovar(h):
@@ -610,6 +633,7 @@ def main():
     ]
 
     jobs = []
+    seen = set()  # ключи уже добавленных статей — дубли между источниками не нужны
     status = {}  # состояние каждого источника — пишется в news.json (видно, что сломалось)
     for name, fn in sources:
         got = fn(NEWS_HOURS)
@@ -629,6 +653,7 @@ def main():
             log('%s: свежих нет → %d запасных' % (name, len(got)))
         else:
             log('%s: %d свежих новостей' % (name, len(got)))
+        got = _unique(got, seen)
         if not got:
             print('::warning::Источник «%s» не дал ни одной новости (проверьте сайт/API)' % name, flush=True)
         status[name] = {'fresh': fresh, 'shown': len(got)}
