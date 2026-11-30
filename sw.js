@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kitobkhona-v185-president-site-in-app';
+const CACHE_NAME = 'kitobkhona-v186-president-news-sources';
 const RUNTIME_CACHE = 'kitobkhona-runtime-v1';   // JSON/API/суратҳои берунӣ (stale-while-revalidate, маҳдуд)
 const RUNTIME_LIMIT = 400;
 const LOCAL_FILES = [

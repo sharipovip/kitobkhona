@@ -278,12 +278,32 @@ def parse_rss(xml, source, base, hours=None):
 
 
 # ----------------------------------------------------------- PRESIDENT ---
+def _pres_dt(when):
+    """Дата президента: «2026-11-24 06:00:00», «2026-11-24T06:00» или «24.11.2026 06.00»."""
+    when = (when or '').strip()
+    m = re.match(r'(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})', when)
+    if m:
+        try:
+            return datetime(*(int(x) for x in m.groups()), tzinfo=TZ_TJ)
+        except ValueError:
+            return None
+    dm = PRES_DATE_RE.search(when)
+    if dm:
+        d, mo, y, hh, mi = dm.groups()
+        try:
+            return datetime(int(y), int(mo), int(d), int(hh or 12), int(mi or 0), tzinfo=TZ_TJ)
+        except ValueError:
+            return None
+    return None
+
+
 def parse_president(json_text, hours=None, with_details=True):
     """API controlpanel.president.tj: data[] → title, id, publish_date."""
     try:
         d = json.loads(json_text)
         rows = d.get('data') or []
     except Exception:
+        log('  Президент: API ответил не JSON: %s' % (json_text or '')[:80].replace('\n', ' '))
         return []
     items = []
     for it in rows:
@@ -292,9 +312,8 @@ def parse_president(json_text, hours=None, with_details=True):
         if not title or not nid:
             continue
         when = it.get('publish_date') or it.get('news_date') or it.get('created_at') or ''
-        try:
-            dt = datetime.strptime(when[:19], '%Y-%m-%d %H:%M:%S').replace(tzinfo=TZ_TJ)
-        except Exception:
+        dt = _pres_dt(when)
+        if dt is None:
             continue
         if not in_window(dt, hours):
             continue
@@ -343,37 +362,49 @@ def parse_president(json_text, hours=None, with_details=True):
 # ------------------------------------------- PRESIDENT (запасной, сайт) ---
 # API controlpanel.president.tj с 16.11.2026 отвечает HTTP 500, из-за этого лента
 # президента пустела. Сам сайт president.tj/news работает — берём список оттуда.
+KHOVAR_PRES_URL = 'https://khovar.tj/?s=%D0%9F%D1%80%D0%B5%D0%B7%D0%B8%D0%B4%D0%B5%D0%BD%D1%82&feed=rss2'
 PRES_SITE_URLS = ('https://president.tj/news', 'https://president.tj/event/news')  # второй — раздел «Бештар»
 PRES_EVENT_RE = re.compile(
     r'<a\b[^>]*?href="(?:https?://president\.tj)?/event/news/(\d+)[^"]*"[^>]*>(.*?)</a>', re.S | re.I)
 PRES_DATE_RE = re.compile(r'(\d{2})\.(\d{2})\.(\d{4})(?:\s*(\d{1,2})[.:](\d{2}))?')
 
 
+PRES_ID_RE = re.compile(r'/event/news/(\d+)')
+
+
 def parse_president_site(html, hours=None, with_details=True):
-    """Список president.tj/news: ссылка /event/news/ID, рядом дата «ДД.ММ.ГГГГ ЧЧ.ММ»."""
+    """Список president.tj/news: любые ссылки /event/news/ID; заголовок — текст ссылки,
+    дата «ДД.ММ.ГГГГ ЧЧ.ММ» — ближайшая после ссылки (до следующей ссылки на новость)."""
     if not html:
         return []
-    anchors = list(PRES_EVENT_RE.finditer(html))
-    found = {}  # id -> (title, dt); первая ссылка с заголовком и датой побеждает
-    for idx, m in enumerate(anchors):
+    occ = list(PRES_ID_RE.finditer(html))
+    titles, dates = {}, {}
+    for idx, m in enumerate(occ):
         nid = m.group(1)
-        if nid in found:
-            continue
-        title = clean(m.group(2))
-        if not title:  # ссылка-картинка без текста
-            continue
         end = m.end()
-        stop = anchors[idx + 1].start() if idx + 1 < len(anchors) else len(html)
-        window = clean(html[end:min(stop, end + 800)])
-        dm = PRES_DATE_RE.search(window)
-        if not dm:
+        stop = occ[idx + 1].start() if idx + 1 < len(occ) else len(html)
+        seg = html[end:min(stop, end + 3000)]
+        if nid not in titles:
+            gt, close = seg.find('>'), seg.find('</a>')
+            if gt != -1 and close > gt:
+                t = clean(seg[gt + 1:close])
+                if t:
+                    titles[nid] = t
+        if nid not in dates:
+            dm = PRES_DATE_RE.search(clean(seg))
+            if dm:
+                dates[nid] = dm.groups()
+    found = {}
+    for nid, title in titles.items():
+        if nid not in dates:
             continue
-        d, mo, y, hh, mi = dm.groups()
+        d, mo, y, hh, mi = dates[nid]
         try:
-            dt = datetime(int(y), int(mo), int(d), int(hh or 12), int(mi or 0), tzinfo=TZ_TJ)
+            found[nid] = (title, datetime(int(y), int(mo), int(d), int(hh or 12), int(mi or 0), tzinfo=TZ_TJ))
         except ValueError:
             continue
-        found[nid] = (title, dt)
+    if not found:
+        log('  Президент: ссылок /event/news/ID: %d, с заголовком и датой: 0' % len(set(m.group(1) for m in occ)))
 
     items = []
     for nid, (title, dt) in sorted(found.items(), key=lambda kv: kv[1][1], reverse=True):
@@ -528,7 +559,15 @@ def main():
             got = parse_president_site(page, hours=h)
             if got:
                 return got
-            log('  Президент: %s — %s' % (url, 'страница не загружена' if not page else 'ссылок с датой не найдено'))
+            log('  Президент: %s — %s' % (url, 'страница не загружена' if not page else 'новостей не разобрано'))
+        # 3) запасной: ленту Ховара (поиск по слову «Президент») — оставляем только заголовки о президенте
+        x = fetch(KHOVAR_PRES_URL, timeout=30)
+        if x:
+            got = [it for it in parse_rss(x, 'Президенти Тоҷикистон', 'https://khovar.tj', hours=h)
+                   if re.search('президент', it['title'], re.I)]
+            if got:
+                log('  Президент: взяты новости из ленты Ховара — %d' % len(got))
+                return got
         return []
 
     def src_khovar(h):
