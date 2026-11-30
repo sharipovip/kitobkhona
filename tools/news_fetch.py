@@ -522,7 +522,12 @@ def main():
         elif not _PRES_API_NOTED:
             _PRES_API_NOTED.append(1)
             log('  Президент: API недоступен — берём список с сайта president.tj')
-        return parse_president_site(fetch(PRES_SITE_URL, timeout=45), hours=h)
+        page = fetch(PRES_SITE_URL, timeout=45)
+        if not page:
+            # president.tj иногда не проходит проверку SSL на раннере (цепочка/TLS) — повтор без проверки,
+            # как для mfa.tj; это только чтение публичного списка новостей
+            page = fetch(PRES_SITE_URL, timeout=45, insecure=True)
+        return parse_president_site(page, hours=h)
 
     def src_khovar(h):
         x = fetch('https://khovar.tj/feed/', timeout=30)
