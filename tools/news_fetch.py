@@ -362,7 +362,7 @@ def parse_president(json_text, hours=None, with_details=True):
 # ------------------------------------------- PRESIDENT (запасной, сайт) ---
 # API controlpanel.president.tj с 16.11.2026 отвечает HTTP 500, из-за этого лента
 # президента пустела. Сам сайт president.tj/news работает — берём список оттуда.
-KHOVAR_PRES_URL = 'https://khovar.tj/?s=%D0%9F%D1%80%D0%B5%D0%B7%D0%B8%D0%B4%D0%B5%D0%BD%D1%82&feed=rss2'
+KHOVAR_PRES_FEED = 'https://khovar.tj/category/president/feed/'
 PRES_SITE_URLS = ('https://president.tj/news', 'https://president.tj/event/news')  # второй — раздел «Бештар»
 PRES_EVENT_RE = re.compile(
     r'<a\b[^>]*?href="(?:https?://president\.tj)?/event/news/(\d+)[^"]*"[^>]*>(.*?)</a>', re.S | re.I)
@@ -553,21 +553,20 @@ def main():
                 return got
         elif not _PRES_API_NOTED:
             _PRES_API_NOTED.append(1)
-            log('  Президент: API недоступен — берём список с сайта president.tj')
+            log('  Президент: API недоступен — берём ленту Ховара (раздел «Президент»)')
+        # 2) RSS раздела «Президент» АМИТ «Ховар»: полный текст, дата, фото в описании
+        x = fetch(KHOVAR_PRES_FEED, timeout=30)
+        if x:
+            got = parse_rss(x, 'Президенти Тоҷикистон', 'https://khovar.tj', hours=h)
+            if got:
+                return got
+        # 3) список сайта president.tj (запасной)
         for url in PRES_SITE_URLS:
             page = fetch(url, timeout=45) or fetch(url, timeout=45, insecure=True)
             got = parse_president_site(page, hours=h)
             if got:
                 return got
             log('  Президент: %s — %s' % (url, 'страница не загружена' if not page else 'новостей не разобрано'))
-        # 3) запасной: ленту Ховара (поиск по слову «Президент») — оставляем только заголовки о президенте
-        x = fetch(KHOVAR_PRES_URL, timeout=30)
-        if x:
-            got = [it for it in parse_rss(x, 'Президенти Тоҷикистон', 'https://khovar.tj', hours=h)
-                   if re.search('президент', it['title'], re.I)]
-            if got:
-                log('  Президент: взяты новости из ленты Ховара — %d' % len(got))
-                return got
         return []
 
     def src_khovar(h):
