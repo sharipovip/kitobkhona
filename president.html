@@ -221,6 +221,7 @@
   var P = window.PresidentNews;
   var qs = new URLSearchParams(location.search);
   var articleId = qs.get('id');
+  var articleTitle = qs.get('t') || '';   // заголовок из списка — для карточки, если текст не загрузился
   var catKey = qs.get('cat') || (articleId ? '' : 'news');
   var curArt = null;   // текущая новость (для шаринга)
   var curPh = null;    // её фото {thumbs, big}
@@ -273,7 +274,7 @@
         '<div class="sec-note">' + (fromCache ? 'Хабарҳои ҳифзшуда · интернет нест ё маълумоти нав дастрас нест' : 'Хабарҳои нав — аз сомонаи расмии prezident.tj') + '</div>' +
         items.map(function (it) {
           var id = esc(it.id);
-          return '<div class="item" data-id="' + id + '" data-cat="' + esc(cat.key) + '">' +
+          return '<div class="item" data-id="' + id + '" data-cat="' + esc(cat.key) + '" data-title="' + esc(it.title) + '">' +
             '<img class="item-thumb" data-thumb-for="' + id + '" alt="">' +
             (it.has_photos ? '<div class="item-thumb-ph" data-ph="' + id + '">🖼</div>' : '<div class="item-thumb-ph">📄</div>') +
             '<div class="item-body">' +
@@ -284,7 +285,7 @@
         }).join('');
       content.querySelectorAll('.item').forEach(function (el) {
         el.addEventListener('click', function () {
-          location.href = 'president.html?cat=' + encodeURIComponent(el.dataset.cat) + '&id=' + encodeURIComponent(el.dataset.id);
+          location.href = 'president.html?cat=' + encodeURIComponent(el.dataset.cat) + '&id=' + encodeURIComponent(el.dataset.id) + '&t=' + encodeURIComponent(el.dataset.title || '');
         });
       });
       // Тасвирҳоро пешакӣ гирифта, танҳо ҳангоми онлайн будан; матн аз кэш бе расм ҳам дастрас аст.
@@ -342,7 +343,16 @@
       drawArticle(a, ph);
     }).catch(function () {
       if (cached) { drawArticle(cached.a, cached.ph || { thumbs: [], big: [] }); return; } // сеть упала — есть кэш
-      content.innerHTML = '<div class="empty">Хабар бор карда нашуд 😔<br><button class="retry" onclick="load(true)">Такрор кардан</button></div>';
+      // Матни пурра дастрас нест — карточка бо сарлавҳа ва пайванд ба сомона (ба ҷои хатои холӣ)
+      drawArticle({
+        id: id,
+        title: articleTitle || 'Хабари Президент',
+        publish: '',
+        teaser: '',
+        text: '<p class="art-note">Матни ин хабар ҳоло дар барнома дастрас нест. Барои хондани пурра тугмаи «Кушодан дар сомона»-ро пахш кунед.</p>',
+        site_path: 'https://president.tj/event/news/' + encodeURIComponent(id),
+        _fallback: true
+      }, { thumbs: [], big: [] });
     });
   }
 
@@ -377,7 +387,9 @@
     if (articleSiteButton) articleSiteButton.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
-      pbrOpen(articleSiteButton.getAttribute('data-site-url'));
+      // Карточка без текста: сайт во внешнем браузере (мини-браузер сайтҳои бастаро намекушояд)
+      if (curArt && curArt._fallback) openShareTarget(articleSiteButton.getAttribute('data-site-url'));
+      else pbrOpen(articleSiteButton.getAttribute('data-site-url'));
     });
     content.querySelectorAll('.art-ph').forEach(function (img, i) {
       img.addEventListener('click', function (ev) {
