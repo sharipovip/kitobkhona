@@ -22,7 +22,7 @@
 
 ![Версия 3.3.2](https://img.shields.io/badge/3.3.2-D4AF37?style=flat-square&label=%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F&labelColor=0D1B2A)
 ![Бесплатно](https://img.shields.io/badge/%D0%91%D0%B5%D1%81%D0%BF%D0%BB%D0%B0%D1%82%D0%BD%D0%BE-2E7D32?style=flat-square&labelColor=0D1B2A)
-![Android · Windows](https://img.shields.io/badge/Android%20%7C%20Windows%20%7C%20Online-1E3A5F?style=flat-square&labelColor=0D1B2A)
+![Android · Онлайн](https://img.shields.io/badge/Android%20%7C%20Online-1E3A5F?style=flat-square&labelColor=0D1B2A)
 
 </div>
 
@@ -50,7 +50,7 @@
 
 <br>
 
-**[Открыть онлайн](https://sharipovip.github.io/kitobkhona/)** &nbsp;·&nbsp; **[Скачать для Windows](https://sharipovip.github.io/kitobkhona/Download-Kitobkhona.html)**
+**[Открыть онлайн](https://sharipovip.github.io/kitobkhona/)**
 
 </div>
 
@@ -147,7 +147,7 @@
 
 <br>
 
-**[Кушодани онлайн](https://sharipovip.github.io/kitobkhona/)** &nbsp;·&nbsp; **[Зеркашӣ барои Windows](https://sharipovip.github.io/kitobkhona/Download-Kitobkhona.html)**
+**[Кушодани онлайн](https://sharipovip.github.io/kitobkhona/)**
 
 </div>
 
@@ -244,7 +244,7 @@ It is more than a bookshelf — it is a **complete space for reading, learning, 
 
 <br>
 
-**[Open online](https://sharipovip.github.io/kitobkhona/)** &nbsp;·&nbsp; **[Download for Windows](https://sharipovip.github.io/kitobkhona/Download-Kitobkhona.html)**
+**[Open online](https://sharipovip.github.io/kitobkhona/)**
 
 </div>
 

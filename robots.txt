@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /.internal/
+Disallow: /tests/
+Disallow: /scripts/
+Disallow: /tools/
+Disallow: /desktop/
+Disallow: /aliya-gateway/
+
+Sitemap: https://sharipovip.github.io/kitobkhona/sitemap.xml

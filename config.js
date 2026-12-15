@@ -17,6 +17,14 @@
   (document.head || document.documentElement).appendChild(link);
   var extra = document.createElement('link'); extra.rel = 'stylesheet'; extra.href = (basePath || '') + 'assets/css/desktop-sidebar.css?v=1';
   (document.head || document.documentElement).appendChild(extra);
+  if (!document.getElementById('kkWhatsNewCss')) {
+    var wnCss = document.createElement('link'); wnCss.id = 'kkWhatsNewCss'; wnCss.rel = 'stylesheet'; wnCss.href = (basePath || '') + 'whats-new.css?v=1';
+    (document.head || document.documentElement).appendChild(wnCss);
+  }
+  if (!window.KKWhatsNew && !document.getElementById('kkWhatsNewJs')) {
+    var wnJs = document.createElement('script'); wnJs.id = 'kkWhatsNewJs'; wnJs.src = (basePath || '') + 'whats-new.js?v=1'; wnJs.defer = true;
+    (document.head || document.documentElement).appendChild(wnJs);
+  }
   function mountDesktopSidebar() {
     // Этап C: старая панель-оверлей заменена боковой панелью, которая сдвигает содержимое (desktop-sidebar.js)
     if (document.getElementById('kkhDesktopNav')) return;
