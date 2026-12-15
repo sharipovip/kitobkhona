@@ -1,0 +1,64 @@
+/* Kitobkhona Stage 4 — Contest tracker, offline Aliya quizzes, reading calendar, teacher lists, quote card, QR & PDF certificate */
+.kk-s4-card{
+  margin:14px 0;padding:14px;border-radius:16px;
+  background:rgba(13,27,42,.72);color:#F0EAD6;
+  border:1px solid rgba(201,168,76,.3);
+  display:flex;flex-direction:column;gap:10px;
+}
+.kk-s4-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kk-s4-head h3{margin:0;font-size:15.5px;color:#E8C96D;display:flex;align-items:center;gap:6px}
+.kk-s4-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid rgba(201,168,76,.35);background:rgba(201,168,76,.14);color:#F0EAD6;
+  border-radius:10px;padding:7px 11px;font-size:12.5px;cursor:pointer;font-weight:600;
+}
+.kk-s4-btn.gold{
+  background:linear-gradient(135deg,#C9A84C,#E8C96D);color:#0D1B2A;border:none;font-weight:800;
+}
+.kk-s4-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.kk-s4-bar>i{display:block;height:100%;background:linear-gradient(90deg,#C9A84C,#E8C96D);transition:width .25s}
+.kk-s4-item{
+  display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;
+  background:rgba(255,255,255,.05);font-size:12.5px;cursor:pointer;
+}
+.kk-s4-item input{accent-color:#E8C96D}
+.kk-s4-sub{font-size:11.5px;color:#A8B8CC;line-height:1.4}
+.kk-s4-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kk-s4-input,.kk-s4-textarea{
+  border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.28);color:#F0EAD6;
+  border-radius:10px;padding:7px 10px;font-size:12.5px;font-family:inherit;
+}
+.kk-s4-textarea{width:100%;min-height:60px;resize:vertical}
+
+/* Reading heatmap (12 weeks × 7 days) */
+.kk-heatmap{
+  display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;
+  overflow-x:auto;padding:4px 0;
+}
+.kk-hm-cell{width:12px;height:12px;border-radius:3px;background:rgba(255,255,255,.08)}
+.kk-hm-cell.l1{background:rgba(201,168,76,.3)}
+.kk-hm-cell.l2{background:rgba(201,168,76,.55)}
+.kk-hm-cell.l3{background:rgba(201,168,76,.8)}
+.kk-hm-cell.l4{background:#F6DA81}
+
+/* Flashcard flip box */
+.kk-flashcard{
+  padding:18px;border-radius:14px;text-align:center;min-height:96px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(201,168,76,.32);cursor:pointer;
+}
+.kk-flashcard b{color:#E8C96D;font-size:14.5px}
+
+/* Modal */
+.kk-s4-modal{
+  position:fixed;inset:0;z-index:1160;display:none;align-items:center;justify-content:center;
+  background:rgba(5,12,20,.74);backdrop-filter:blur(6px);padding:14px;
+}
+.kk-s4-modal.open{display:flex}
+.kk-s4-sheet{
+  width:min(520px,100%);max-height:88vh;overflow-y:auto;
+  border-radius:18px;background:#0F1E30;color:#F0EAD6;
+  border:1px solid rgba(201,168,76,.35);padding:16px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.kk-s4-preview{max-width:100%;height:auto;border-radius:12px;border:1px solid rgba(201,168,76,.35);margin:0 auto;display:block}

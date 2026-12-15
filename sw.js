@@ -25,6 +25,9 @@ const LOCAL_FILES = [
   './reader-enhancements.js',
   './catalog-enhancements.css',
   './catalog-enhancements.js',
+  './qr-mini.js',
+  './stage4-features.css',
+  './stage4-features.js',
 
   './index.html',
   './maorif-books.html',
