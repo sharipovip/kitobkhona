@@ -1,0 +1,108 @@
+/* Kitobkhona — Аудиокнига (ONNX/WASM Tajik TTS + Web Speech Fallback) */
+.kk-tts-fab{
+  position:relative;
+}
+.kk-tts-mini{
+  position:fixed;left:50%;bottom:calc(68px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);z-index:940;
+  width:min(480px,calc(100vw - 20px));
+  display:none;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:16px;
+  background:rgba(13,27,42,.95);backdrop-filter:blur(12px);
+  border:1px solid rgba(201,168,76,.4);color:#F0EAD6;
+  box-shadow:0 12px 32px rgba(0,0,0,.45);
+  font-family:inherit;
+}
+.kk-tts-mini.open{display:flex}
+.kk-tts-mini-btn{
+  border:1px solid rgba(201,168,76,.35);background:rgba(201,168,76,.14);color:#F0EAD6;
+  border-radius:10px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:15px;flex:0 0 auto;
+}
+.kk-tts-mini-btn.play{background:linear-gradient(135deg,#C9A84C,#E8C96D);color:#0D1B2A;border:none;font-weight:900}
+.kk-tts-mini-meta{flex:1;min-width:0;cursor:pointer}
+.kk-tts-mini-line{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#F0EAD6}
+.kk-tts-mini-sub{font-size:10px;color:#A8B8CC;display:flex;gap:8px;margin-top:2px;align-items:center}
+.kk-tts-mini-progress{height:3px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:4px}
+.kk-tts-mini-progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C9A84C,#E8C96D);transition:width .2s}
+
+.kk-tts-modal{
+  position:fixed;inset:0;z-index:1100;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(5,12,20,.65);backdrop-filter:blur(6px);padding:12px;
+}
+.kk-tts-modal.open{display:flex}
+.kk-tts-sheet{
+  width:min(560px,100%);max-height:88vh;overflow:auto;
+  border-radius:20px;background:#0F1E30;color:#F0EAD6;
+  border:1px solid rgba(201,168,76,.35);padding:16px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:12px;
+}
+.kk-tts-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kk-tts-title{font-size:16px;font-weight:800;color:#E8C96D;display:flex;align-items:center;gap:8px}
+.kk-tts-badge-engine{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(201,168,76,.16);color:#E8C96D;border:1px solid rgba(201,168,76,.3)}
+.kk-tts-close{border:none;background:rgba(255,255,255,.1);color:#F0EAD6;width:32px;height:32px;border-radius:10px;cursor:pointer;font-size:15px}
+
+.kk-tts-subs{
+  max-height:190px;overflow-y:auto;border-radius:14px;padding:10px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);
+  display:flex;flex-direction:column;gap:6px;
+}
+.kk-tts-line{
+  padding:7px 9px;border-radius:10px;font-size:13.5px;line-height:1.45;
+  color:#C4D0DF;cursor:pointer;transition:background .15s,color .15s,border-color .15s;
+  border-left:3px solid transparent;
+}
+.kk-tts-line:hover{background:rgba(255,255,255,.06)}
+.kk-tts-line.active{
+  background:rgba(201,168,76,.2);color:#FFF6D2;border-left-color:#E8C96D;font-weight:600;
+}
+
+.kk-tts-transport{display:flex;align-items:center;justify-content:center;gap:12px}
+.kk-tts-tbtn{
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#F0EAD6;
+  border-radius:12px;height:40px;min-width:44px;padding:0 12px;cursor:pointer;font-size:16px;
+}
+.kk-tts-tbtn.primary{
+  height:52px;min-width:52px;border-radius:999px;border:none;
+  background:linear-gradient(135deg,#C9A84C,#E8C96D);color:#0D1B2A;font-size:20px;font-weight:900;
+}
+
+.kk-tts-section{display:flex;flex-direction:column;gap:6px}
+.kk-tts-label{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#A8B8CC;font-weight:700}
+.kk-tts-chips{display:flex;flex-wrap:wrap;gap:6px}
+.kk-tts-chip{
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#DCE5F0;
+  border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;
+}
+.kk-tts-chip.active{background:rgba(201,168,76,.24);border-color:#E8C96D;color:#FFF6D2;font-weight:700}
+.kk-tts-custom-timer{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:#A8B8CC}
+.kk-tts-custom-timer input{
+  width:68px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.28);color:#F0EAD6;
+  border-radius:9px;padding:5px 8px;font-size:12px;
+}
+.kk-tts-timer-pill{font-size:11px;color:#E8C96D;font-weight:700}
+.kk-tts-note{font-size:11px;color:#93A7BF;line-height:1.35}
+
+.kk-tts-dl{
+  border:1px solid rgba(201,168,76,.35);border-radius:14px;padding:12px;
+  background:rgba(201,168,76,.08);display:flex;flex-direction:column;gap:8px;
+}
+.kk-tts-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.kk-tts-bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C9A84C,#E8C96D);transition:width .2s}
+.kk-tts-dl-actions{display:flex;flex-wrap:wrap;gap:8px}
+.kk-tts-btn-gold{
+  border:none;border-radius:11px;padding:8px 12px;cursor:pointer;font-weight:800;font-size:12.5px;
+  background:linear-gradient(135deg,#C9A84C,#E8C96D);color:#0D1B2A;
+}
+.kk-tts-btn-ghost{
+  border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:8px 12px;cursor:pointer;
+  background:rgba(255,255,255,.06);color:#E8EEF6;font-size:12.5px;
+}
+.kk-tts-btn-danger{
+  border:1px solid rgba(217,107,99,.45);border-radius:11px;padding:7px 11px;cursor:pointer;
+  background:rgba(217,107,99,.14);color:#FFB4AE;font-size:12px;
+}
+@media (min-width:768px){
+  .kk-tts-modal{align-items:center}
+}

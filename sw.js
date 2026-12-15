@@ -19,6 +19,10 @@ const LOCAL_FILES = [
   './assets/css/home-desktop.css',
   './whats-new.css',
   './whats-new.js',
+  './reader-tts-onnx.css',
+  './reader-tts-onnx.js',
+  './reader-enhancements.css',
+  './reader-enhancements.js',
 
   './index.html',
   './maorif-books.html',

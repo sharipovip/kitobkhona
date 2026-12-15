@@ -41,6 +41,8 @@
 <script src="./aliya/aliya-tasks.js?v=187" defer></script>
 
 <link rel="stylesheet" href="assets/css/reader.css?v=clean-2">
+<link rel="stylesheet" href="reader-tts-onnx.css?v=1">
+<link rel="stylesheet" href="reader-enhancements.css?v=1">
 <script src="reader-curl.js?v=clean-1"></script>
 <script src="reader-gestures.js?v=clean-1"></script>
 </head>
@@ -1172,7 +1174,9 @@
 
   // ================== МУЛЬТИФОРМАТ: .epub / .fb2 / .docx / .doc / .txt / .mp4 ==================
   function bookFormatOf(u) {
-    const m = String(u || '').split('?')[0].match(/\.(pdf|epub|fb2|docx|doc|txt|mp4|m4v|webm)$/i);
+    const clean = String(u || '').split('?')[0];
+    if (/\.fb2\.zip$/i.test(clean)) return 'fb2zip';
+    const m = clean.match(/\.(pdf|epub|fb2|docx|doc|txt|mp4|m4v|webm)$/i);
     return m ? m[1].toLowerCase() : '';
   }
   function loadScriptOnce(src) {
@@ -1426,7 +1430,20 @@
        a.querySelector('last-name') && a.querySelector('last-name').textContent].filter(Boolean).join(' ')).filter(Boolean).join(', ');
     const binaries = {};
     doc.querySelectorAll('binary').forEach(b => {
-      binaries['#' + (b.getAttribute('id') || '')] = 'data:' + (b.getAttribute('content-type') || 'image/jpeg') + ';base64,' + (b.textContent || '').replace(/\s+/g, '');
+      const id = b.getAttribute('id') || '';
+      if (!id) return;
+      const rawCt = b.getAttribute('content-type') || 'image/jpeg';
+      const rawData = b.textContent || '';
+      let safeSrc = '';
+      if (window.KKReaderEnhancements && typeof window.KKReaderEnhancements.sanitizeFb2BinarySrc === 'function') {
+        safeSrc = window.KKReaderEnhancements.sanitizeFb2BinarySrc(rawCt, rawData);
+      } else {
+        const ct = String(rawCt).trim().toLowerCase().split(';')[0];
+        if (/^image\/(jpeg|jpg|png|gif|webp)$/i.test(ct)) {
+          safeSrc = 'data:' + (ct === 'image/jpg' ? 'image/jpeg' : ct) + ';base64,' + rawData.replace(/[^A-Za-z0-9+/=]/g, '');
+        }
+      }
+      if (safeSrc) binaries['#' + id] = safeSrc;
     });
     const inline = node => {
       let s = '';
@@ -1525,6 +1542,10 @@
     //   ПИНЧ     → андозаи ҳарф
     window.__kkTextMode = 'epub';
     window.__kkEpubRendition = rendition;
+    window.__kkEpubBook = book;
+    if (window.KKReaderEnhancements && typeof window.KKReaderEnhancements.mountEpubToc === 'function') {
+      try { window.KKReaderEnhancements.mountEpubToc(book, rendition); } catch (e) {}
+    }
     window.__kkPageTurns = 0;
     window.__altPager = d => { if (d > 0) rendition.next(); else rendition.prev(); };
     // андозаи ҳарфи нигоҳдошташуда (пеш аз намоиш)
@@ -1746,12 +1767,24 @@
       if (fmt === 'epub') {
         libsPromise = loadScriptOnce('assets/libs/jszip.min.js')
           .then(() => loadScriptOnce('assets/libs/epub.min.js'));
+      } else if (fmt === 'fb2zip') {
+        libsPromise = loadScriptOnce('assets/libs/jszip.min.js');
       } else if (fmt === 'docx') {
         libsPromise = loadScriptOnce('assets/libs/mammoth.browser.min.js');
       }
       setLoadText('Боркунии китоб...');
       const buf = await fetchBookAnyCandidate();
       if (fmt === 'epub') { if (libsPromise) await libsPromise; return await renderEpub(buf); }
+      if (fmt === 'fb2zip') {
+        if (libsPromise) await libsPromise;
+        setLoadText('Кушодани FB2.ZIP...');
+        const zip = await JSZip.loadAsync(buf);
+        const entry = Object.values(zip.files).find(f => !f.dir && /\.fb2$/i.test(f.name)) || Object.values(zip.files).find(f => !f.dir);
+        if (!entry) throw new Error('Дар архиви FB2.ZIP файл ёфт нашуд');
+        const fb2Bytes = await entry.async('arraybuffer');
+        const r = renderFb2Content(decodeBookText(fb2Bytes));
+        return mountScrollReader([bookHeaderHtml(r.title, 'FB2')].concat(r.parts));
+      }
       if (fmt === 'fb2') { setLoadText('Коркардри FB2...'); const r = renderFb2Content(decodeBookText(buf)); return mountScrollReader([bookHeaderHtml(r.title, 'FB2')].concat(r.parts)); }
       if (fmt === 'docx') { if (libsPromise) await libsPromise; setLoadText('Коркардри DOCX...'); const parts = await renderDocxContent(buf); return mountScrollReader([bookHeaderHtml(name, 'DOCX')].concat(parts)); }
       if (fmt === 'txt') { const t = escapeHtml(decodeBookText(buf)); const lines = t.split('\n'); const parts = [bookHeaderHtml(name, 'TXT') + '<pre class="btxt">']; for (let li = 0; li < lines.length; li++) parts.push(lines[li] + (li < lines.length - 1 ? '\n' : '')); parts.push('</pre>'); return mountScrollReader(parts); }
@@ -1764,6 +1797,16 @@
     }
   }
 
+  window.__kkReaderApi = {
+    getPdf: () => pdf,
+    getPage: () => page,
+    getPages: () => pages,
+    getBookId,
+    getBookName: () => name,
+    getBookUrl: () => url,
+    renderPage,
+    turnPage: d => (typeof turnPage === 'function' ? turnPage(d) : undefined)
+  };
   const BOOK_FMT = bookFormatOf(url);
   if (!BOOK_FMT || BOOK_FMT === 'pdf') openPdf();
   else openBookFormat(BOOK_FMT);
@@ -2094,5 +2137,7 @@ window.__kkSaveAliyaFile = async function (content, fileName, mime, pickerTarget
 
 <script src="./aliya/aliya-bridge.js?v=187"></script>
 <script src="./aliya/aliya-brand-animation.js?v=1" defer></script>
+<script src="reader-tts-onnx.js?v=1" defer></script>
+<script src="reader-enhancements.js?v=1" defer></script>
 </body>
 </html>
