@@ -23,6 +23,8 @@ const LOCAL_FILES = [
   './reader-tts-onnx.js',
   './reader-enhancements.css',
   './reader-enhancements.js',
+  './catalog-enhancements.css',
+  './catalog-enhancements.js',
 
   './index.html',
   './maorif-books.html',
