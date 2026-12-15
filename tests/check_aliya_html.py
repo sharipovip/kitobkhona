@@ -67,30 +67,25 @@ for page in ('reader.html', 'aliya/index.html', 'aliya/reader-aliya.html'):
                 'users would keep the cached copy of the previous release')
 print('PASS stale app/ copy is gone and asset versions match the Service Worker cache')
 
-# v177: в корне репозитория было 71 .md-файл — десятки DEPLOY_v*.md и
-# ИЗМЕНЕНИЯ_v*.md с историей релизов. Они ничего не объясняли на первой
-# странице GitHub и мешали ориентироваться. Остались три: README.md (главная
-# страница), СБОРКА_И_ПУБЛИКАЦИЯ.md (сборка/проверки/публикация) и
-# MISSING_USER_ASSETS_RU.md (список файлов, которые подставляет владелец —
-# на него ссылается dovtalab/index.html). Проверяем, что новые файлы релизов
-# не заводятся снова.
+# v177/clean: Дар решаи репозиторий танҳо README.md мемонад — санадҳои
+# дохилии сохтану нашр ба папкаи пинҳонии .internal/ кӯчонида шуданд, то ки
+# саҳифаи асосии GitHub барои хонандагон тозаву бе калимаҳои техникӣ бошад.
 root_md = sorted(p.name for p in ROOT.glob('*.md'))
-allowed_md = {'README.md', 'СБОРКА_И_ПУБЛИКАЦИЯ.md', 'MISSING_USER_ASSETS_RU.md'}
+allowed_md = {'README.md'}
 extra_md = [name for name in root_md if name not in allowed_md]
 assert not extra_md, (
     'unexpected .md files in the repository root: ' + ', '.join(extra_md) +
-    ' — release notes belong in git history, not in the root')
+    ' — internal notes belong in .internal/')
 assert (ROOT/'README.md').exists(), 'README.md is the front page of the repository'
-assert (ROOT/'СБОРКА_И_ПУБЛИКАЦИЯ.md').exists(), 'the build/deploy guide must exist'
-assert (ROOT/'MISSING_USER_ASSETS_RU.md').exists(), 'the missing-assets list must exist'
-# Список недостающих файлов нужен рабочему «Довталабу» — ссылка не должна
-# превратиться в 404.
-dovtalab_index = (ROOT/'dovtalab/index.html').read_text(encoding='utf-8')
-assert 'MISSING_USER_ASSETS_RU.md' in dovtalab_index, 'dovtalab must keep linking the missing-assets list'
-# Сборка/публикация описана в README — иначе её не найти.
+assert (ROOT/'.internal/СБОРКА_И_ПУБЛИКАЦИЯ.md').exists(), 'the build/deploy guide must exist in .internal/'
+assert (ROOT/'.internal/MISSING_USER_ASSETS_RU.md').exists(), 'the missing-assets list must exist in .internal/'
+# Саҳифаи фосилавӣ ва папкаи кӯҳнаи dovtalab пурра хориҷ карда шудаанд.
+assert not (ROOT/'dovtalab').exists(), 'removed dovtalab/ directory must stay deleted'
+# README бояд сезабона (ru, tj, en) бошад ва пайванди Google Play дошта бошад.
 readme = (ROOT/'README.md').read_text(encoding='utf-8')
-assert 'СБОРКА_И_ПУБЛИКАЦИЯ.md' in readme, 'README must link the build/deploy guide'
-print('PASS the repository root keeps only the three current documents')
+for marker in ('id="ru"', 'id="tj"', 'id="en"', 'com.kitobkhona.app'):
+    assert marker in readme, f'README.md is missing required marker: {marker}'
+print('PASS the repository root keeps only the trilingual README and internal docs live in .internal/')
 
 # v177: тугмаи «PDF»/«Word» дар Алияи дастгирӣ (iframe дар Reader) бояд
 # файлро ҳақиқан сабт кунад. Три сабаби асосии хато:
@@ -257,7 +252,7 @@ assert 'id="notifBtn"' in (ROOT/'index.html').read_text(encoding='utf-8')
 assert '<button type="button" class="new-icon-btn-v3" id="notifBtn"' in (ROOT/'index.html').read_text(encoding='utf-8')
 assert "'./assets/css/home-desktop.css'" in sw and "'./aliya/aliya-desktop.css'" in sw
 assert "'./assets/css/desktop-sidebar.css'" in sw and "'./aliya/aliya-brand-animation.js'" in sw
-assert 'kkh-dnav-open' in sidebar and 'aria-expanded' in (ROOT/'config.js').read_text(encoding='utf-8')
+assert 'kkh-dnav-open' in sidebar and 'aria-expanded' in (ROOT/'approved-ui.js').read_text(encoding='utf-8')
 assert 'renderEmblem(canvas,target,p)' in brand and 'reverseOrder = [7, 6, 5, 4, 3, 2, 1, 0]' in brand
 # v171: Алия дар хонакшида ҳоло тавассути iframe-и алоҳида (aliya/reader-aliya.html) кор мекунад —
 # лозим нест ки тавассути функсияҳои кӯҳна бошад. Нишондоди он ва кушодани он саботан шаванд.

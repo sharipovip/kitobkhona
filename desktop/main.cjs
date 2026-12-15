@@ -19,11 +19,19 @@ const mime = {
   '.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 };
 
+const BLOCKED_TOP_DIRS = new Set(['desktop', 'tests', 'scripts', 'tools', 'aliya-gateway', 'node_modules']);
+const BLOCKED_FILES = new Set(['package.json', 'package-lock.json', 'requirements.txt']);
+
 function safePath(requestUrl) {
   const url = new URL(requestUrl, 'http://127.0.0.1');
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); } catch { return null; }
+  if (pathname.includes('\0') || pathname.includes('\\')) return null;
   if (pathname === '/') pathname = '/index.html';
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.some(seg => seg.startsWith('.'))) return null;
+  if (segments.length > 0 && BLOCKED_TOP_DIRS.has(segments[0])) return null;
+  if (segments.length === 1 && BLOCKED_FILES.has(segments[0])) return null;
   const file = path.resolve(root, '.' + pathname);
   return file === root || file.startsWith(root + path.sep) ? file : null;
 }

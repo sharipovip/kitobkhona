@@ -6,7 +6,7 @@
 <title>Китобхона — Шортс</title>
 <link rel="icon" type="image/x-icon" href="./favicon.ico">
 
-<script src="config.js?v=184"></script>
+<script src="config.js?v=186"></script>
 <script src="cache.js?v=45"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -886,7 +886,7 @@ function buildSlide(post, idx) {
     <div class="slide-bottom-row">
       <div class="slide-bottom-info">
         <div class="user-meta-block" role="link" tabindex="0" aria-label="${escHtml(username)}" data-userid="${escHtml(userId)}" style="cursor:pointer;display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-          ${post.avatar_url ? `<img class="feed-user-avatar" src="${escHtml(post.avatar_url)}" alt="">` : `<span class="feed-user-avatar" aria-hidden="true">${escHtml(username.slice(0,1))}</span>`}
+          ${(window.kkSafeUrl && window.kkSafeUrl(post.avatar_url)) ? `<img class="feed-user-avatar" src="${escHtml(window.kkSafeUrl(post.avatar_url))}" alt="">` : `<span class="feed-user-avatar" aria-hidden="true">${escHtml(username.slice(0,1))}</span>`}
           <div style="display:flex;flex-direction:column;line-height:1.25;">
             <div style="display:flex;align-items:center;gap:4px;font-size:15px;font-weight:750;color:#FFFFFF;">
               <span>${escHtml(post.display_name || post.username || 'Корбар')}</span>${post.verified ? verifiedBadgeSvg() : ''}

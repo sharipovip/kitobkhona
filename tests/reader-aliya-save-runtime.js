@@ -22,6 +22,7 @@
  * the context realm before pdf-lib sees them.
  */
 'use strict';
+const unrefSetTimeout = (fn, ms, ...args) => { const t = setTimeout(fn, ms, ...args); if (t && typeof t.unref === "function") t.unref(); return t; };
 
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -77,7 +78,7 @@ const injected = [];   // scripts loaded dynamically (aliya-pdf.js, pdf-lib, fon
 
 const win = {
   console,
-  setTimeout, clearTimeout, setInterval, clearInterval,
+  setTimeout: unrefSetTimeout, clearTimeout, setInterval, clearInterval,
   navigator: { onLine: true, userAgent: 'node', languages: ['tg'] },
   location: { search: '', href: 'https://x.test/aliya/reader-aliya.html', pathname: '/aliya/reader-aliya.html', origin: 'https://x.test' },
   document: {
@@ -429,7 +430,7 @@ check('the parent (reader.html) exposes AliyaBridge', !!(win.parent.AliyaBridge 
   const nativeCalls = [];
   const androidApp = vm.createContext({
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Array, Object,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Array, Object,
     RegExp, Error, Intl, Uint8Array, ArrayBuffer,
     atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
@@ -470,7 +471,7 @@ check('the parent (reader.html) exposes AliyaBridge', !!(win.parent.AliyaBridge 
   const topCalls = [];
   const browserCtx = vm.createContext({
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Array, Object,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Array, Object,
     RegExp, Error, Intl, Uint8Array, ArrayBuffer,
     atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'),

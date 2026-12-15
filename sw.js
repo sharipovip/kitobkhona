@@ -81,17 +81,6 @@ const LOCAL_FILES = [
   './books.json',
   './news.json',
   './splash_logo.png',
-  './assets/hero/01-president-official.jpg',
-  './assets/hero/01-president-official-200.jpg',
-  './assets/hero/02-istiqlol-flag.jpg',
-  './assets/hero/03-vahdat-diplomacy.jpg',
-  './assets/hero/04-kishovarzi.jpg',
-  './assets/hero/05-president-young.jpg',
-  './assets/hero/06-zaboni-millat.jpg',
-  './assets/hero/07-chehrahoyi-mondagor.jpg',
-  './assets/hero/08-davlatdori.jpg',
-  './assets/hero/09-suhanroni.jpg',
-  './assets/hero/10-nishon-tojikiston.jpg',
   './assets/libs/pdf.min.js',
   './assets/libs/pdf.worker.min.js',
   './assets/libs/epub.min.js',
@@ -139,8 +128,9 @@ const LOCAL_FILES = [
   './furugi_banner.jpg',
   './vatan_banner.jpg',
   './donandai_banner.jpg',
-  // v133: барномаи «Довталаб» — пешкэш ҳамчун дигар бахшҳои Китобхона
-  ...Array.from({ length: 100 }, (_, index) => `./assets/hero/${index + 1}.jpeg`)
+  // Танҳо 5 акси аввалро пешакӣ кэш мекунем (барои суръати боркунӣ дар интернети суст);
+  // боқимондаи assets/hero/*.jpeg ҳангоми намоиш худкор кэш мешаванд.
+  ...Array.from({ length: 5 }, (_, index) => `./assets/hero/${index + 1}.jpeg`)
 ];
 const CORE_FILES = [
   "./Lenta.html",
@@ -486,10 +476,11 @@ try {
     try {
       const notif = payload.notification || {};
       const title = notif.title || 'Китобхона';
+      const notifIcon = new URL('icon-192.png', self.registration.scope).href;
       const options = {
         body: notif.body || '',
-        icon: '/icon-192.png',
-        badge: '/icon-192.png',
+        icon: notifIcon,
+        badge: notifIcon,
         data: payload.data || {},
         vibrate: [200, 100, 200]
       };
@@ -517,15 +508,21 @@ self.addEventListener('notificationclick', function(event) {
     url = data.url;
   }
   // v126: барнома дар зерпапка (/kitobkhona/) ҷойгир аст — истинодҳои '/winners.html' ё 'winners.html'
-  // ба доираи (scope) SW оварда мешаванд, то ки саҳифаи дуруст кушода шавад.
-  let fullUrl = url;
+  // ба доираи (scope) SW оварда мешаванд ва танҳо протоколҳои бехатари http/https иҷозат дода мешаванд.
+  const scope = self.registration.scope; // https://host/kitobkhona/
+  let fullUrl = scope;
   try {
-    const scope = self.registration.scope; // https://host/kitobkhona/
     const scopePath = new URL(scope).pathname;
-    if (/^https?:\/\//i.test(url)) fullUrl = url;
-    else if (url.startsWith('/')) fullUrl = url.startsWith(scopePath) ? self.location.origin + url : new URL(url.replace(/^\/+/, ''), scope).href;
-    else fullUrl = new URL(url, scope).href;
-  } catch (e) { fullUrl = url.startsWith('/') ? self.location.origin + url : url; }
+    const rawUrl = String(url || '').trim();
+    if (/^https?:\/\//i.test(rawUrl)) {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') fullUrl = parsed.href;
+    } else if (/^\/[^/]/.test(rawUrl) || rawUrl === '/') {
+      fullUrl = rawUrl.startsWith(scopePath) ? self.location.origin + rawUrl : new URL(rawUrl.replace(/^\/+/, ''), scope).href;
+    } else if (rawUrl && !/^[a-z][a-z0-9+.-]*:/i.test(rawUrl) && !rawUrl.startsWith('//')) {
+      fullUrl = new URL(rawUrl, scope).href;
+    }
+  } catch (e) { fullUrl = scope; }
   event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
     for (let i = 0; i < windowClients.length; i++) {
       const client = windowClients[i];

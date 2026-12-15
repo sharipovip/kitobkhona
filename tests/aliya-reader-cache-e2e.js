@@ -15,6 +15,7 @@
  * the top window, exactly like in the browser.
  */
 'use strict';
+const unrefSetTimeout = (fn, ms, ...args) => { const t = setTimeout(fn, ms, ...args); if (t && typeof t.unref === "function") t.unref(); return t; };
 
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -106,7 +107,7 @@ function makeFileReader() {
   // `window.AliyaBridge = ...` must land on the global object.
   const ctx = vm.createContext({
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
     Uint8Array, ArrayBuffer, Blob, atob, btoa, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     FileReader: makeFileReader(),
     top, parent,
@@ -159,7 +160,7 @@ function makeFileReader() {
   let pickerOpts = null;
   const ctx = vm.createContext({
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
     Uint8Array, ArrayBuffer, Blob, atob, btoa, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     FileReader: makeFileReader(),
     top, parent,
@@ -209,7 +210,7 @@ function makeFileReader() {
 
   const ctx = vm.createContext({
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
     Uint8Array, ArrayBuffer, Blob, atob, btoa, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     FileReader: makeFileReader(),
     top, window: null, globalThis: null,
@@ -248,7 +249,7 @@ function makeFileReader() {
 
   const ctx = vm.createContext({
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
     Uint8Array, ArrayBuffer, Blob, atob, btoa, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     FileReader: makeFileReader(),
     top, window: null, globalThis: null,
@@ -273,7 +274,7 @@ function makeFileReader() {
   // the whole tasks file with a stub DOM.
   const stub = {
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
     Uint8Array, ArrayBuffer, Blob, atob, btoa,
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     FileReader: makeFileReader(),
@@ -324,7 +325,7 @@ function makeFileReader() {
     const log = [];
     const readerCtx = vm.createContext(Object.assign({
       console: { log() {}, warn() {}, error() {} },
-      setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+      setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
       Uint8Array, ArrayBuffer, atob, btoa,
       URL: { createObjectURL: () => 'blob:reader', revokeObjectURL() {} },
       document: makeDoc('reader', log),
@@ -360,7 +361,7 @@ function makeFileReader() {
     const iframeLog = [];
     const ictx = vm.createContext(Object.assign({
       console: { log() {}, warn() {}, error() {} },
-      setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+      setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
       Uint8Array, ArrayBuffer, atob, btoa,
       URL: { createObjectURL: () => 'blob:iframe', revokeObjectURL() {} },
       FileReader: makeFileReader(),

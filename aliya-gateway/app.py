@@ -5442,14 +5442,30 @@ def convert_document(req: DocumentConvertRequest):
         return {"ok": False, "error": f"convert_failed:{type(exc).__name__}"}
 
 
+def _cors_options() -> Dict[str, Any]:
+    raw = os.environ.get("ALLOWED_ORIGINS", "").strip()
+    if raw:
+        origins = [o.strip() for o in raw.split(",") if o.strip()]
+    else:
+        origins = [
+            "https://sharipovip.github.io",
+            "https://appassets.androidplatform.net",
+            "capacitor://localhost",
+        ]
+    allow_all = origins == ["*"]
+    opts: Dict[str, Any] = {
+        "allow_origins": origins,
+        "allow_credentials": not allow_all,
+        "allow_methods": ["*"],
+        "allow_headers": ["*"],
+    }
+    if not raw:
+        opts["allow_origin_regex"] = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+    return opts
+
+
 app = FastAPI(title="Aliya Cloud Gateway v1.0.0 (Sharipov)")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(CORSMiddleware, **_cors_options())
 app.include_router(router)
 
 
@@ -5505,13 +5521,7 @@ def _launch_gateway() -> None:
         if fastapi_app is not app and getattr(fastapi_app, "middleware_stack", None) is None:
             has_cors = any(getattr(m, "cls", None) is CORSMiddleware for m in getattr(fastapi_app, "user_middleware", []))
             if not has_cors:
-                fastapi_app.add_middleware(
-                    CORSMiddleware,
-                    allow_origins=["*"],
-                    allow_credentials=True,
-                    allow_methods=["*"],
-                    allow_headers=["*"],
-                )
+                fastapi_app.add_middleware(CORSMiddleware, **_cors_options())
         fastapi_app.router.routes[0:0] = list(router.routes)
     except Exception as exc:  # pragma: no cover - защита от смены внутренностей gradio
         print(f"[Aliya Gateway] не удалось подключить маршруты к Gradio: {exc}", flush=True)

@@ -903,7 +903,7 @@ async function loadQuotesLocal() {
     const text = await res.text();
     const match = text.match(/window\.QUOTES\s*=\s*(\[[\s\S]*?\]);/);
     if (match) {
-      const arr = eval(match[1]);
+      const arr = JSON.parse(match[1]);
       if (Array.isArray(arr)) {
         localQuotes = arr;
         renderQuotesLocal();
@@ -914,7 +914,7 @@ async function loadQuotesLocal() {
   } catch (e) {
     console.warn('Ошибка загрузки quotes-data.js, используем резервный массив', e);
     localQuotes = [
-      {img:'assets/hero/01-president-official.jpg', topic:'маориф', quote:'Илм фурӯғи маърифат аст...', color:'#ffffff', fontSize:24, displayDuration:12, fontFamily:'Georgia, serif'},
+      {img:'assets/hero/4.jpeg', topic:'маориф', quote:'Илм фурӯғи маърифат аст...', color:'#ffffff', fontSize:24, displayDuration:12, fontFamily:'Georgia, serif'},
     ];
     renderQuotesLocal();
   }

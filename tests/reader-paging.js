@@ -150,6 +150,7 @@ const sandbox = {
   hidePersonalGithubAddress: (s) => String(s || ''),
   KKH_THEMES: {},
   KK_CONFIG: { API_URL: '', CHAT_API: '', SUPABASE_URL: '', SUPABASE_KEY: '' },
+  KITOB_CONFIG: { EDGE_API_BASE: '', API_BASE: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' },
   URL,
   URLSearchParams,
   Blob: class { constructor(parts) { this.parts = parts; this.size = 0; this.type = ''; } },

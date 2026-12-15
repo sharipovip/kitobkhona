@@ -6,7 +6,7 @@
 <title>Китобхона — Чатҳо</title>
 <link rel="icon" type="image/x-icon" href="./favicon.ico">
 
-<script src="config.js?v=184"></script>
+<script src="config.js?v=186"></script>
 <script src="cache.js?v=45"></script>
 
 
@@ -308,7 +308,8 @@
         const name = profile?.display_name || profile?.username || 'Китобхон';
         const initials = getInitials(name);
         const cls = getCls(String(fromId).charCodeAt(0) || 0);
-        const avatarHtml = profile?.avatar_url ? `<img src="${esc(profile.avatar_url)}" alt="">` : esc(initials);
+        const safeAv = window.kkSafeUrl ? window.kkSafeUrl(profile?.avatar_url) : '';
+        const avatarHtml = safeAv ? `<img src="${esc(safeAv)}" alt="">` : esc(initials);
         html += `
           <div class="req-v2-item" data-request-id="${esc(req.id)}" data-from-user="${esc(fromId)}">
             <div class="req-v2-user" data-profile-user="${esc(fromId)}" role="link" tabindex="0">
@@ -340,7 +341,8 @@
         const name = profile?.display_name || profile?.username || 'Китобхон';
         const initials = getInitials(name);
         const cls = getCls(String(toId).charCodeAt(0) || 0);
-        const avatarHtml = profile?.avatar_url ? `<img src="${esc(profile.avatar_url)}" alt="">` : esc(initials);
+        const safeAv = window.kkSafeUrl ? window.kkSafeUrl(profile?.avatar_url) : '';
+        const avatarHtml = safeAv ? `<img src="${esc(safeAv)}" alt="">` : esc(initials);
         html += `
           <div class="req-v2-item" data-request-id="${esc(req.id)}">
             <div class="req-v2-user" data-profile-user="${esc(toId)}" role="link" tabindex="0">
@@ -382,7 +384,8 @@
         const name = profile?.display_name || profile?.username || 'Китобхон';
         const initials = getInitials(name);
         const cls = getCls(String(id).charCodeAt(0) || 0);
-        const avatarHtml = profile?.avatar_url ? `<img src="${esc(profile.avatar_url)}" alt="">` : esc(initials);
+        const safeAv = window.kkSafeUrl ? window.kkSafeUrl(profile?.avatar_url) : '';
+        const avatarHtml = safeAv ? `<img src="${esc(safeAv)}" alt="">` : esc(initials);
         const lastMessage = summary?.by_peer?.[String(id)] || null;
         const unreadCount = Number(lastMessage?.unread_count || 0);
         const preview = lastMessage

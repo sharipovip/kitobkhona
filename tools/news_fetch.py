@@ -62,7 +62,11 @@ def fetch(url, retries=2, timeout=45, insecure=False):
 
 
 def _fetch_once(url, retries=2, timeout=45, insecure=False):
-    """GET с повторами; insecure=True — не проверять SSL (mfa.tj, неполная цепочка)."""
+    """GET с повторами; проверка SSL включена по умолчанию.
+    Для проблемных сертификатов можно задать NEWS_CA_BUNDLE=/path/to/chain.pem
+    или явно включить ALLOW_INSECURE_TLS=1."""
+    allow_insecure = os.environ.get('ALLOW_INSECURE_TLS', '0') == '1'
+    ca_bundle = os.environ.get('NEWS_CA_BUNDLE', '').strip() or None
     for attempt in range(1, retries + 1):
         try:
             req = urllib.request.Request(url, headers={
@@ -70,9 +74,10 @@ def _fetch_once(url, retries=2, timeout=45, insecure=False):
                 'Accept': 'text/html,application/xhtml+xml,application/xml,application/json,*/*',
                 'Accept-Language': 'tg,ru,en',
             })
-            ctx = None
-            if insecure:
-                ctx = ssl.create_default_context()
+            ctx = ssl.create_default_context(cafile=ca_bundle) if ca_bundle else ssl.create_default_context()
+            if insecure and allow_insecure:
+                if attempt == 1:
+                    log('  ! SSL-проверка отключена по ALLOW_INSECURE_TLS=1 для %s' % url)
                 ctx.check_hostname = False
                 ctx.verify_mode = ssl.CERT_NONE
             with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
@@ -572,7 +577,9 @@ def main():
         h = max(h, 24 * 14)
         # 1) API (если жив; при сбое SSL — повтор без проверки); 2) список сайта president.tj
         api = 'https://controlpanel.president.tj/api/home-event?event_type=news&lang_id=1'
-        x = fetch(api, timeout=30) or fetch(api, timeout=30, insecure=True)
+        x = fetch(api, timeout=30)
+        if not x and os.environ.get('ALLOW_INSECURE_TLS', '0') == '1':
+            x = fetch(api, timeout=30, insecure=True)
         if x:
             got = parse_president(x, hours=h)
             if got:
@@ -588,7 +595,9 @@ def main():
                 return got
         # 3) список сайта president.tj (запасной)
         for url in PRES_SITE_URLS:
-            page = fetch(url, timeout=45) or fetch(url, timeout=45, insecure=True)
+            page = fetch(url, timeout=45)
+            if not page and os.environ.get('ALLOW_INSECURE_TLS', '0') == '1':
+                page = fetch(url, timeout=45, insecure=True)
             got = parse_president_site(page, hours=h)
             if got:
                 return got
@@ -600,7 +609,9 @@ def main():
         return parse_rss(x, 'АМИТ «Ховар»', 'https://khovar.tj', hours=h) if x else []
 
     def src_mfa(h):
-        x = fetch('https://mfa.tj/tg/main/ittiloot/khabarho-va-ruidodho', timeout=45, insecure=True)
+        x = fetch('https://mfa.tj/tg/main/ittiloot/khabarho-va-ruidodho', timeout=45)
+        if not x and os.environ.get('ALLOW_INSECURE_TLS', '0') == '1':
+            x = fetch('https://mfa.tj/tg/main/ittiloot/khabarho-va-ruidodho', timeout=45, insecure=True)
         return parse_mfa(x, hours=h) if x else []
 
     def src_maorif(h):

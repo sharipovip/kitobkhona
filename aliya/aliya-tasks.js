@@ -1254,7 +1254,7 @@
   var pdfModule = null;
   function ensureAliyaPdf() {
     if (window.AliyaPdf) return Promise.resolve(window.AliyaPdf);
-    if (!pdfModule) pdfModule = loadScript(scriptBase() + 'aliya-pdf.js?v=184').then(function () {
+    if (!pdfModule) pdfModule = loadScript(scriptBase() + 'aliya-pdf.js?v=186').then(function () {
       if (!window.AliyaPdf) throw new Error('aliya-pdf.js');
       return window.AliyaPdf;
     }).catch(function (e) { pdfModule = null; throw e; });

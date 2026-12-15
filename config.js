@@ -26,20 +26,19 @@
       sideScript.defer = true;
       (document.head || document.documentElement).appendChild(sideScript);
     }
-    return;
-    var path = location.pathname || '';
-    var links = [
-      ['index.html','⌂','Асосӣ'],['kitobho.html','▤','Китобҳо'],['winners.html','♛','Ғолибон'],
-      ['aliya/index.html','✦','Алия'],['Lenta.html','♡','Лента'],['chats.html','☏','Чатҳо']
-    ];
-    var nav = document.createElement('aside'); nav.id='kkhDesktopNav'; nav.className='kkh-desktop-nav'; nav.setAttribute('aria-label','Навигатсияи асосӣ');
-    nav.innerHTML = '<div class="kkh-dnav-title">КИТОБХОНА</div>' + links.map(function(x){var href=(basePath||'')+x[0];var active=path.endsWith('/'+x[0])||(x[0]==='index.html'&&(path.endsWith('/')||path.endsWith('/index.html')));return '<a class="kkh-dnav-link'+(active?' active':'')+'" href="'+href+'"><span class="kkh-dnav-icon">'+x[1]+'</span><span>'+x[2]+'</span></a>';}).join('');
-    var toggle=document.createElement('button'); toggle.id='kkhDesktopNavToggle';toggle.className='kkh-dnav-toggle';toggle.type='button';toggle.setAttribute('aria-label','Кушодани меню');toggle.setAttribute('aria-expanded','false');toggle.innerHTML='<span>☰</span>';
-    toggle.addEventListener('click',function(){var open=document.body.classList.toggle('kkh-dnav-open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Пӯшидани меню':'Кушодани меню');});
-    document.body.appendChild(nav);document.body.appendChild(toggle);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountDesktopSidebar,{once:true});else mountDesktopSidebar();
 })();
+
+window.kkSafeUrl = window.kkSafeUrl || function kkSafeUrl(raw) {
+  var s = String(raw || '').trim();
+  if (!s) return '';
+  var cleaned = s.replace(/[\u0000-\u0020]+/g, '');
+  if (/^(https?:|mailto:|tel:)/i.test(cleaned)) return s;
+  if (/^(\/[^/]|\.\/|\.\.\/|#|\?)/.test(cleaned)) return s;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(cleaned) && !cleaned.startsWith('//')) return s;
+  return '';
+};
 
 (function installResponsiveViewportGuard() {
   if (typeof document === 'undefined' || document.getElementById('kkhResponsiveViewportGuard')) return;
@@ -97,7 +96,7 @@ const KITOB_CONFIG = {
 
 
 
-const APP_VERSION = '3.1.4';
+const APP_VERSION = '3.3.2';
 
 const KKH_THEMES = {
   dark: { label: 'Шаб', icon: '🌙', bg: '#101C2B', bg2: '#22354A', card: '#19283B', card2: '#22354A', text: '#F2EAD9', cream: '#F2EAD9', muted: '#B5C1D1', gold: '#E6BD70', gold2: '#E6BD70', line: '#304054', red: '#E48A85', green: '#7AC79D' },
