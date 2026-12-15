@@ -42,8 +42,7 @@ const LOCAL_FILES = [
   './maorif-details-shohnoma-10.html',
   './maorif-details-quiz-data.js',
   './maorif-details-tools.js',
-  './assets/documents/maorif-order-27/page-1.jpg',
-  './assets/documents/maorif-order-27/page-2.jpg',
+  // Сканҳои фармоиш (1.05 МБ) ҳангоми кушодани саҳифа худкор кэш мешаванд.
   './kitobho.html',
   './offline-books.html',
   './adabiyoti-tavsiyashuda.html',
@@ -105,7 +104,7 @@ const LOCAL_FILES = [
   './manifest.json',
   './search-index.json',
   './locations.js',
-  './data/tajikistan_locations_full.json',
+  // data/tajikistan_locations_full.json (1.06 МБ) ҳангоми зарурат худкор кэш мешавад.
   './offline.html',
   './privacy-policy.html',
   './terms.html',
