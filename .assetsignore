@@ -1,4 +1,7 @@
 node_modules/
 README.md
 .git/
+.internal/
+assets/screenshots/
+assets/badges/
 *.md

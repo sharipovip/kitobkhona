@@ -102,9 +102,29 @@
     };
   }
 
+  const COVER_CACHE_MAX_ITEMS = 40;
+  const COVER_CACHE_MAX_CHARS = 1500000;
+  const COVER_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+
   function getCoverMap() {
     try { return JSON.parse(localStorage.getItem('kk_cover_cache') || '{}'); }
     catch (e) { return {}; }
+  }
+
+  function pruneCoverMap(map, maxItems, maxChars) {
+    const now = Date.now();
+    const entries = Object.entries(map).filter(function (pair) {
+      const item = pair[1];
+      return item && item.dataUrl && (!item.ts || now - item.ts <= COVER_CACHE_TTL);
+    });
+    entries.sort(function (a, b) { return (a[1].ts || 0) - (b[1].ts || 0); });
+    while (entries.length > maxItems) entries.shift();
+    let serialized = JSON.stringify(Object.fromEntries(entries));
+    while (entries.length > 0 && serialized.length > maxChars) {
+      entries.shift();
+      serialized = JSON.stringify(Object.fromEntries(entries));
+    }
+    return serialized;
   }
 
   function getCachedCover(url) {
@@ -112,15 +132,23 @@
     const map = getCoverMap();
     const item = map[url];
     if (!item) return '';
-    if (item.ts && Date.now() - item.ts > 7 * 24 * 60 * 60 * 1000) return '';
+    if (item.ts && Date.now() - item.ts > COVER_CACHE_TTL) return '';
     return item.dataUrl || '';
   }
 
   function setCachedCover(url, dataUrl) {
-    if (!url || !dataUrl) return;
+    if (!url || !dataUrl || dataUrl.length > 400000) return;
     const map = getCoverMap();
     map[url] = { dataUrl: dataUrl, ts: Date.now() };
-    try { localStorage.setItem('kk_cover_cache', JSON.stringify(map)); } catch (e) {}
+    try {
+      const packed = pruneCoverMap(map, COVER_CACHE_MAX_ITEMS, COVER_CACHE_MAX_CHARS);
+      localStorage.setItem('kk_cover_cache', packed);
+    } catch (e) {
+      try {
+        const packed = pruneCoverMap(map, Math.floor(COVER_CACHE_MAX_ITEMS / 2), Math.floor(COVER_CACHE_MAX_CHARS / 2));
+        localStorage.setItem('kk_cover_cache', packed);
+      } catch (_) {}
+    }
   }
 
   function blobToDataUrl(blob) {

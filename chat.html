@@ -13,7 +13,7 @@
 <link rel="icon" type="image/x-icon" href="./favicon.ico">
 
   <link rel="manifest" href="manifest.json">
-  <script src="config.js?v=184"></script>
+  <script src="config.js?v=186"></script>
   <script src="cache.js?v=45"></script>
   
   
@@ -879,7 +879,7 @@
       const profile = await NEON_API.getProfile(peerId);
       if (profile?.display_name) document.getElementById('headNameText').textContent = profile.display_name;
       document.getElementById('verifiedBadge').innerHTML = profile?.verified ? verifiedBadgeSvg() : '';
-      if (profile?.avatar_url) document.getElementById('chatAvatar').innerHTML = `<img src="${esc(profile.avatar_url)}" alt="">`;
+      if (profile?.avatar_url) { const safeAv = (window.kkSafeUrl ? window.kkSafeUrl(profile.avatar_url) : ''); if (safeAv) document.getElementById('chatAvatar').innerHTML = `<img src="${esc(safeAv)}" alt="">`; }
       const peerBirthYear=Number(profile?.birth_year||0);
       if (!peerBirthYear || peerBirthYear>new Date().getFullYear()-18) { blockChatForAge(); return false; }
       return true;

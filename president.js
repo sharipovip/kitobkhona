@@ -233,18 +233,23 @@
     artCachePrune(); // квота localStorage — держим максимум 30 новостей
   }
 
-  // ---------- безопасный HTML (убираем скрипты/обработчики) ----------
+  // ---------- безопасный HTML (убираем скрипты/обработчики и опасные схемы) ----------
   function sanitizeHtml(html) {
     var tpl = document.createElement('template');
     tpl.innerHTML = String(html || '');
-    tpl.content.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button').forEach(function (n) { n.remove(); });
+    tpl.content.querySelectorAll('script,style,iframe,object,embed,link,meta,base,svg,math,template,noscript,form,input,button,textarea,select').forEach(function (n) { n.remove(); });
     tpl.content.querySelectorAll('*').forEach(function (n) {
       Array.prototype.slice.call(n.attributes).forEach(function (attr) {
         var name = attr.name.toLowerCase();
-        if (name.indexOf('on') === 0) n.removeAttribute(attr.name);
-        if (name === 'href' || name === 'src') {
-          var v = attr.value.replace(/^\s+/, '');
-          if (/^javascript:/i.test(v)) n.removeAttribute(attr.name);
+        if (name.indexOf('on') === 0 || name === 'style' || name === 'srcdoc' || name === 'formaction' || name === 'xlink:href') {
+          n.removeAttribute(attr.name);
+          return;
+        }
+        if (name === 'href' || name === 'src' || name === 'action') {
+          var v = attr.value.replace(/[\u0000-\u0020]+/g, '');
+          var isRelative = /^(\/|\.\/|\.\.\/|#|\?)/.test(v) || !/^[a-z][a-z0-9+.-]*:/i.test(v);
+          var isSafeScheme = /^(https?:|mailto:|tel:)/i.test(v);
+          if (!isRelative && !isSafeScheme) n.removeAttribute(attr.name);
         }
       });
     });

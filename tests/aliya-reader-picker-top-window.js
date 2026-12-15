@@ -23,6 +23,7 @@
  * mimics the Reader: the iframe has NO picker, the top window has it.
  */
 'use strict';
+const unrefSetTimeout = (fn, ms, ...args) => { const t = setTimeout(fn, ms, ...args); if (t && typeof t.unref === "function") t.unref(); return t; };
 
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -126,7 +127,7 @@ function makeReaderFrame(opts) {
 
   const ctx = vm.createContext({
     console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+    setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
     Uint8Array, ArrayBuffer, Blob, atob, btoa,
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     FileReader: makeFileReader(),
@@ -232,7 +233,7 @@ function makeReaderFrame(opts) {
     // The tasks module needs a DOM; give it the iframe document.
     const stub = {
       console: { log() {}, warn() {}, error() {} },
-      setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+      setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
       Uint8Array, ArrayBuffer, Blob, atob, btoa,
       URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
       FileReader: makeFileReader(),
@@ -295,7 +296,7 @@ function makeReaderFrame(opts) {
     };
     const stub = {
       console: { log() {}, warn() {}, error() {} },
-      setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+      setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
       Uint8Array, ArrayBuffer, Blob, atob, btoa,
       URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
       FileReader: makeFileReader(),
@@ -363,7 +364,7 @@ function makeReaderFrame(opts) {
 
     const stub = {
       console: { log() {}, warn() {}, error() {} },
-      setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+      setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
       Uint8Array, ArrayBuffer, Blob, atob, btoa,
       URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
       // The real FileReader fires BOTH onload and onloadend.
@@ -495,7 +496,7 @@ function makeReaderFrame(opts) {
     };
     const tctx = vm.createContext({
       console: { log() {}, warn() {}, error() {} },
-      setTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
+      setTimeout: unrefSetTimeout, clearTimeout, Promise, Math, Date, JSON, String, Number, Object, RegExp, Error,
       Uint8Array, ArrayBuffer, Blob, atob, btoa,
       URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
       FileReader: makeFileReader(),

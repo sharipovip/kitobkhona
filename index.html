@@ -13,7 +13,7 @@
 
 <link rel="manifest" href="manifest.json">
 
-<script src="config.js?v=184"></script>
+<script src="config.js?v=186"></script>
 <script>
 /* Запасной мост: если в приложении AndroidBridge не создался (ошибка в JS-шиме старой сборки),
    подключаемся к нативному каналу KitobkhonaNative напрямую — те же методы, тот же формат. */
@@ -138,7 +138,7 @@
           </div>
         </div>
         <div class="hero-v3-right">
-          <img id="heroImg" src="assets/hero/01-president-official.jpg" alt="Президенти ҶТ" loading="eager">
+          <img id="heroImg" src="assets/hero/2.jpeg" alt="Президенти ҶТ" loading="eager">
           <div class="hero-flag-v3"></div>
           <div class="hero-shadow-v3"></div>
         </div>
@@ -268,7 +268,7 @@ theme(localStorage.getItem('kk_theme')||'dark');
 let hero = window.QUOTES || [];
 // Тартиби цитату-фото ҳар бор ба таври тасодуфӣ омехта мешавад (ҳар бори навсозии саҳифа дигар)
 (function shuffleHero(){ for(let i=hero.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [hero[i],hero[j]]=[hero[j],hero[i]]; } })();
-if(!hero.length){ hero=[ {img:'assets/hero/01-president-official.jpg',topic:'маориф',quote:'Илм фурӯғи маърифат аст ва маърифат пешрафти инсоният мебошад.',color:'#ffffff',fontSize:15,displayDuration:12,fontFamily:'Manrope, sans-serif'}, {img:'assets/hero/02-istiqlol-flag.jpg',topic:'истиқлолият',quote:'Истиқлолият неъмати бебаҳо ва асоси ҳастии давлатдории миллӣ аст.',color:'#ffffff',fontSize:15,displayDuration:12,fontFamily:'Manrope, sans-serif'}, {img:'assets/hero/03-vahdat-diplomacy.jpg',topic:'ваҳдати миллӣ',quote:'Ваҳдати миллӣ пояи сулҳу субот ва рушди ҷомеа мебошад.',color:'#ffffff',fontSize:15,displayDuration:12,fontFamily:'Manrope, sans-serif'} ];}
+if(!hero.length){ hero=[ {img:'assets/hero/4.jpeg',topic:'маориф',quote:'Илм фурӯғи маърифат аст ва маърифат пешрафти инсоният мебошад.',color:'#ffffff',fontSize:15,displayDuration:12,fontFamily:'Manrope, sans-serif'}, {img:'assets/hero/2.jpeg',topic:'истиқлолият',quote:'Истиқлолият неъмати бебаҳо ва асоси ҳастии давлатдории миллӣ аст.',color:'#ffffff',fontSize:15,displayDuration:12,fontFamily:'Manrope, sans-serif'}, {img:'assets/hero/1.jpeg',topic:'ваҳдати миллӣ',quote:'Ваҳдати миллӣ пояи сулҳу субот ва рушди ҷомеа мебошад.',color:'#ffffff',fontSize:15,displayDuration:12,fontFamily:'Manrope, sans-serif'} ];}
 let hi=0,typeTimer=null,heroAuto=null;
 function typeText(text){ clearInterval(typeTimer); const el=$('heroQuote'); if(!el) return; el.textContent=''; let n=0; typeTimer=setInterval(()=>{ el.textContent=text.slice(0,++n); if(n>=text.length) clearInterval(typeTimer); }, 70); }
 function fitHeroQuote(preferredSize){

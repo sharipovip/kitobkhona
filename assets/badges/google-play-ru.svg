@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="68" viewBox="0 0 236 68" role="img" aria-label="Доступно в Google Play">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172A42"/>
+      <stop offset="100%" stop-color="#0D1B2A"/>
+    </linearGradient>
+    <linearGradient id="border" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0D785"/>
+      <stop offset="100%" stop-color="#B99233"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="233" height="65" rx="14" fill="url(#bg)" stroke="url(#border)" stroke-width="2"/>
+  <g transform="translate(20, 15)">
+    <path d="M2.2 1.2C1.7 1.7 1.4 2.5 1.4 3.6v30.8c0 1.1.3 1.9.8 2.4l.1.1 17.3-17.3v-.4L2.3 1.1l-.1.1z" fill="#32BBFF"/>
+    <path d="M25.4 24.9l-5.8-5.8v-.4l5.8-5.8.1.1 6.8 3.9c2 1.1 2 2.9 0 4l-6.8 3.9-.1.1z" fill="#FFCA28"/>
+    <path d="M25.5 24.8L19.6 19 2.2 36.4c.6.7 1.7.7 2.9.1l20.4-11.7z" fill="#FF5252"/>
+    <path d="M25.5 13L5.1 1.3C3.9.7 2.8.7 2.2 1.4L19.6 18.8l5.9-5.8z" fill="#4CAF50"/>
+  </g>
+  <text x="66" y="25" fill="#E8C96D" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.4">ДОСТУПНО В</text>
+  <text x="66" y="49" fill="#FFFFFF" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" letter-spacing="-0.2">Google Play</text>
+</svg>

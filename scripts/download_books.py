@@ -16,7 +16,9 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from playwright.async_api import async_playwright
 
-BASE_URL = "http://nlt.tj"
+BASE_URL = os.environ.get("NLT_BASE_URL", "https://nlt.tj").rstrip("/")
+if BASE_URL.startswith("http://"):
+    print("[!] ВНИМАНИЕ: используется незашифрованный HTTP для входа; предпочтительно HTTPS.")
 LOGIN_URL = f"{BASE_URL}/signin"
 JANR_URL = f"{BASE_URL}/janr"
 

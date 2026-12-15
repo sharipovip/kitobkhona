@@ -6,7 +6,7 @@
   <title>Китобхона — Профил</title>
 <link rel="icon" type="image/x-icon" href="./favicon.ico">
 
-  <script src="config.js?v=184"></script>
+  <script src="config.js?v=186"></script>
 <script src="locations.js?v=3" defer></script>
   <script src="cache.js?v=45"></script>
   
@@ -1496,7 +1496,7 @@
       if (!r.ok) throw new Error(data.error || 'Акс бор нашуд');
       if (loadedProfile) loadedProfile.avatar_url = data.avatar_url;
       updateAvatar(loadedProfile?.gender, data.avatar_url, false);
-      const preview = el('editAvatarPreview'); if (preview) preview.innerHTML = `<img class="avatar-photo" src="${esc(data.avatar_url)}" alt="Аватар">`;
+      const preview = el('editAvatarPreview'); if (preview) { const safeAv = (window.kkSafeUrl ? window.kkSafeUrl(data.avatar_url) : ''); if (safeAv) preview.innerHTML = `<img class="avatar-photo" src="${esc(safeAv)}" alt="Аватар">`; }
       if (el('avatarDeleteBtn')) el('avatarDeleteBtn').style.display = 'inline-flex';
       syncProfileClientCaches({avatar_url:data.avatar_url,avatar_version:data.avatar_version||Date.now()});
       if(typeof CacheManager!=='undefined')CacheManager.invalidateKey(profileCacheKey('posts',currentProfileUserId));
@@ -1550,7 +1550,7 @@
   }
   // v126: дар «Корбарон» логин/username нишон дода НАМЕШАВАД — танҳо ному насаб, ҷинс, соли таваллуд ва шаҳр.
   function directoryGender(g){const v=String(g||'').toLowerCase();if(!v)return'';if(/^(m|male|мард|мужской|м)$/.test(v))return'♂ мард';if(/^(f|female|зан|женский|ж)$/.test(v))return'♀ зан';return esc(g)}
-  function renderUsersDirectory(rows){const box=el('usersDirectoryResults');if(!rows?.length){box.innerHTML='<div class="empty-state">Корбар ёфт нашуд</div>';return}box.innerHTML=rows.map(u=>{const fullName=[u.first_name,u.last_name].filter(Boolean).join(' ').trim(),name=fullName||u.display_name||'Корбар',gender=directoryGender(u.gender),avatar=u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="">`:esc(String(name||'?').slice(0,1).toUpperCase());const line2=[gender,u.birth_year?'соли таваллуд '+esc(u.birth_year):''].filter(Boolean).join(' · ');return `<div class="directory-user" onclick="location.href='profile.html?user=${u.id}'"><div class="directory-avatar">${avatar}</div><div class="directory-main"><div class="directory-name">${esc(name)}${u.verified?verifiedBadgeSvg():''}</div><div class="directory-meta">${line2||'&nbsp;'}</div><div class="directory-meta">${esc(u.city||'')}</div></div></div>`}).join('')}
+  function renderUsersDirectory(rows){const box=el('usersDirectoryResults');if(!rows?.length){box.innerHTML='<div class="empty-state">Корбар ёфт нашуд</div>';return}box.innerHTML=rows.map(u=>{const fullName=[u.first_name,u.last_name].filter(Boolean).join(' ').trim(),name=fullName||u.display_name||'Корбар',gender=directoryGender(u.gender),safeAv=(window.kkSafeUrl?window.kkSafeUrl(u.avatar_url):''),avatar=safeAv?`<img src="${esc(safeAv)}" alt="">`:esc(String(name||'?').slice(0,1).toUpperCase());const line2=[gender,u.birth_year?'соли таваллуд '+esc(u.birth_year):''].filter(Boolean).join(' · ');const safeUid=encodeURIComponent(String(u.id??''));return `<div class="directory-user" onclick="location.href='profile.html?user=${safeUid}'"><div class="directory-avatar">${avatar}</div><div class="directory-main"><div class="directory-name">${esc(name)}${u.verified?verifiedBadgeSvg():''}</div><div class="directory-meta">${line2||'&nbsp;'}</div><div class="directory-meta">${esc(u.city||'')}</div></div></div>`}).join('')}
   function openUsersDirectory(){el('usersDirectoryOverlay').classList.add('open');loadUsersDirectory()}
   window.openUsersDirectory=openUsersDirectory;
   el('closeUsersDirectory')?.addEventListener('click',()=>el('usersDirectoryOverlay').classList.remove('open'));
@@ -1576,7 +1576,7 @@
   function fillEditForm(profile) {
     const avatarPreview = el('editAvatarPreview');
     if (el('avatarDeleteBtn')) el('avatarDeleteBtn').style.display = profile.avatar_url ? 'inline-flex' : 'none';
-    if (avatarPreview) avatarPreview.innerHTML = profile.avatar_url ? `<img class="avatar-photo" src="${esc(profile.avatar_url)}" alt="Аватар">` : '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.4" stroke="var(--gold)" stroke-width="1.6"/><path d="M5 19c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4" stroke="var(--gold)" stroke-width="1.6"/></svg>';
+    if (avatarPreview) { const safeAv = (window.kkSafeUrl ? window.kkSafeUrl(profile.avatar_url) : ''); avatarPreview.innerHTML = safeAv ? `<img class="avatar-photo" src="${esc(safeAv)}" alt="Аватар">` : '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.4" stroke="var(--gold)" stroke-width="1.6"/><path d="M5 19c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4" stroke="var(--gold)" stroke-width="1.6"/></svg>'; }
     el('editName').value = profile.first_name || '';
     el('editSurname').value = profile.last_name || '';
     el('editBirthYear').value = profile.birth_year || '';
