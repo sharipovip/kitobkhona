@@ -1,0 +1,58 @@
+name: CI Checks
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check JS and Python syntax
+        run: |
+          for f in config.js approved-ui.js sw.js cache.js president.js whats-new.js; do
+            if [ -f "$f" ]; then node --check "$f"; fi
+          done
+          python3 -m py_compile aliya-gateway/app.py scripts/download_books.py tools/news_fetch.py tests/check_aliya_html.py
+
+      - name: Check SW precache integrity and no empty assets
+        run: |
+          node -e "
+            const fs = require('fs');
+            const src = fs.readFileSync('sw.js', 'utf8');
+            const m = src.match(/const LOCAL_FILES = (\[[\s\S]*?\n\]);/);
+            if (!m) throw new Error('LOCAL_FILES not found');
+            const files = eval(m[1]);
+            let missing = 0, empty = 0, total = 0;
+            for (const f of files) {
+              let p = f.replace(/^\.\//, '').split('?')[0];
+              if (p === '') p = 'index.html';
+              if (!fs.existsSync(p)) { console.error('MISSING:', f); missing++; continue; }
+              const st = fs.statSync(p);
+              if (st.size === 0) { console.error('EMPTY:', f); empty++; }
+              total += st.size;
+            }
+            console.log('LOCAL_FILES:', files.length, 'missing:', missing, 'empty:', empty, 'MB:', (total/1024/1024).toFixed(2));
+            if (missing || empty) process.exit(1);
+          "
+          ZERO=$(find . -maxdepth 4 -not -path './.git*' -not -path './.internal*' -not -path './node_modules*' -type f -size 0)
+          if [ -n "$ZERO" ]; then echo "Zero-byte files found:"; echo "$ZERO"; exit 1; fi
+
+      - name: Run test suites
+        run: npm run test:fixes

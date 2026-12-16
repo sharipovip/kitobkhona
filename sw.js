@@ -1,4 +1,5 @@
-const CACHE_NAME = 'kitobkhona-v186-president-news-sources';
+const CACHE_NAME = 'kitobkhona-v187-features-pack';
+// Офлайн-бастаи овозии ONNX/WASM ('kitobkhona-tts-onnx-v1') ва кэши PDF ('kitobkhona-pdf-cache-v1') ҳангоми навсозии SW НЕСТ НАМЕШАВАНД.
 const RUNTIME_CACHE = 'kitobkhona-runtime-v1';   // JSON/API/суратҳои берунӣ (stale-while-revalidate, маҳдуд)
 const RUNTIME_LIMIT = 400;
 const LOCAL_FILES = [
@@ -16,7 +17,17 @@ const LOCAL_FILES = [
   './assets/css/desktop-sidebar.css',
   './aliya/aliya-brand-animation.js',
   './assets/css/home-desktop.css',
-  './Download-Kitobkhona.html',
+  './whats-new.css',
+  './whats-new.js',
+  './reader-tts-onnx.css',
+  './reader-tts-onnx.js',
+  './reader-enhancements.css',
+  './reader-enhancements.js',
+  './catalog-enhancements.css',
+  './catalog-enhancements.js',
+  './qr-mini.js',
+  './stage4-features.css',
+  './stage4-features.js',
 
   './index.html',
   './maorif-books.html',
@@ -57,7 +68,6 @@ const LOCAL_FILES = [
   './delete-account.html',
   './donandai_asarho.html',
   './furugi_subhi_donoi.html',
-  './html_studio_full.html',
   './ilm_furugi_marifat.html',
   './shohnomahoni.html',
   './vatani_azizi_man.html',
