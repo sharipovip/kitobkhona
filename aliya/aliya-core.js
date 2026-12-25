@@ -348,7 +348,7 @@
       try {
         var response = await fetch(GATEWAY_BASE + path, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Aliya-Source': 'kitobkhona' },
           body: JSON.stringify(payload || {}),
           signal: controller.signal,
           cache: 'no-store'

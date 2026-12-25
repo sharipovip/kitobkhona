@@ -477,7 +477,7 @@
     var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 120000);
     try {
       var r = await fetch(GATEWAY + path, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Aliya-Source': 'kitobkhona' },
         body: JSON.stringify(payload || {}), signal: ctrl.signal, cache: 'no-store'
       });
       var d = await r.json().catch(function () { return {}; });
